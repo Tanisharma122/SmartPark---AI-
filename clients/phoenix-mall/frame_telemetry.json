@@ -1,0 +1,30 @@
+{
+  "camera_id": "JP-CAM-945438",
+  "fps": 1,
+  "frames": [
+    {
+      "frame": 0,
+      "occupied": 2,
+      "free": 14,
+      "bikes": 0,
+      "bays": [
+        "free",
+        "free",
+        "occupied",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "occupied",
+        "free",
+        "free",
+        "free",
+        "free"
+      ]
+    }
+  ]
+}

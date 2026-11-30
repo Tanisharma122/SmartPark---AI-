@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>4-Dot Parking Slot Marker — SmartPark AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#07090f;--panel:#0e1320;--gold:#c6a35c;--gold-soft:#e6c989;--em:#2ee59d;--rd:#ff4d6d;--ink:#f2efe8;--dim:rgba(242,239,232,.66);--line:rgba(198,163,92,.28)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Jost',system-ui,sans-serif;min-height:100vh;padding:18px 22px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.top h1{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--gold-soft)}
+.top p{font-size:12.5px;color:var(--dim)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:12px;font-weight:500;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--gold-soft)}
+.btn.gold{background:var(--gold);color:#07090f;border-color:var(--gold);font-weight:600}
+.btn.danger{border-color:rgba(255,77,109,.45);color:var(--rd)}
+.hud{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid rgba(255,255,255,.08);font-family:'JetBrains Mono',monospace;font-size:12px}
+.hud b{color:var(--em)}
+.stage{position:relative;display:inline-block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;max-width:100%}
+canvas{display:block;max-width:100%;height:auto;cursor:crosshair}
+.status{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--em);min-height:18px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1 id="title">4-Dot Parking Slot Marker — Phoenix Mall</h1>
+    <p>Left-click 4 corners per parking bay (S1, S2, ...). Right-click or press Z to undo.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" id="backAdmin" href="admin.html?facility=phoenix-mall">← Guard Console</a>
+    <a class="btn" id="backBook" href="book.html?facility=phoenix-mall">3D Booking Map</a>
+    <button class="btn" id="btnUndo">Undo (Z)</button>
+    <button class="btn danger" id="btnClear">Clear All</button>
+    <button class="btn gold" id="btnSave">Save &amp; Download JSON (S)</button>
+  </div>
+</div>
+
+<div class="hud">
+  <span>Marked Bays: <b id="bayCount">0</b></span>
+  <span>Current Bay Dots: <b id="dotCount">0 / 4</b></span>
+  <span>Image Size: <b id="imgDims">Loading...</b></span>
+</div>
+
+<div class="stage">
+  <canvas id="cv"></canvas>
+</div>
+<div class="status" id="statusMsg"></div>
+
+<script src="platform_store.js"></script>
+<script>
+const f = window.SmartParkStore ? window.SmartParkStore.getActiveFacility() : { id: "phoenix-mall", name: "Phoenix Mall", snapshotUrl: "../clients/phoenix-mall/night_vision_cam.jpg" };
+const q = "?facility=" + encodeURIComponent(f.id);
+document.getElementById("title").textContent = `4-Dot Parking Slot Marker — ${f.name}`;
+document.getElementById("backAdmin").href = "admin.html" + q;
+document.getElementById("backBook").href = f.map3dUrl || ("book.html" + q);
+
+const STORE_KEY = "smartpark_marked_boxes_" + f.id;
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const img = new Image();
+img.src = f.id === "phoenix-mall"
+  ? "../clients/phoenix-mall/night_vision_clean.jpg"
+  : (f.snapshotUrl || "../clients/phoenix-mall/night_vision_clean.jpg");
+
+let boxes = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+  if (Array.isArray(saved)) boxes = saved.map(x => x.points || x);
+} catch {}
+let currentDots = [];
+let mousePos = null;
+
+img.onload = () => {
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  document.getElementById("imgDims").textContent = `${cv.width} × ${cv.height}`;
+  draw();
+};
+
+function getCoords(e) {
+  const r = cv.getBoundingClientRect();
+  const sx = cv.width / r.width;
+  const sy = cv.height / r.height;
+  return [Math.round((e.clientX - r.left) * sx), Math.round((e.clientY - r.top) * sy)];
+}
+
+function draw() {
+  if (!img.complete) return;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, 0);
+
+  boxes.forEach((box, idx) => {
+    ctx.beginPath();
+    box.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(46, 229, 157, 0.18)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#2ee59d";
+    ctx.stroke();
+
+    let cx = 0, cy = 0;
+    box.forEach(([x, y]) => {
+      cx += x; cy += y;
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fill();
+    });
+    cx /= 4; cy /= 4;
+    ctx.font = "bold 15px monospace";
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.fillText("S" + (idx + 1), cx, cy + 5);
+  });
+
+  if (currentDots.length) {
+    ctx.beginPath();
+    currentDots.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    if (mousePos) ctx.lineTo(mousePos[0], mousePos[1]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#38bdf8";
+    ctx.stroke();
+
+    currentDots.forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fill();
+    });
+  }
+
+  document.getElementById("bayCount").textContent = boxes.length;
+  document.getElementById("dotCount").textContent = `${currentDots.length} / 4`;
+}
+
+cv.addEventListener("mousemove", e => { mousePos = getCoords(e); draw(); });
+cv.addEventListener("mousedown", e => {
+  if (e.button === 2) { undo(); return; }
+  if (e.button !== 0) return;
+  currentDots.push(getCoords(e));
+  if (currentDots.length === 4) {
+    boxes.push(currentDots.slice());
+    currentDots = [];
+  }
+  draw();
+});
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+function undo() {
+  if (currentDots.length) currentDots.pop();
+  else if (boxes.length) boxes.pop();
+  draw();
+}
+
+function saveBoxes() {
+  const payload = boxes.map((pts, i) => ({ id: "S" + (i + 1), points: pts }));
+  localStorage.setItem(STORE_KEY, JSON.stringify(payload));
+  const blob = new Blob([JSON.stringify(payload, null, 4)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "custom_bounding_boxes.json";
+  a.click();
+  document.getElementById("statusMsg").textContent = `Saved ${payload.length} bays & downloaded custom_bounding_boxes.json!`;
+}
+
+document.getElementById("btnUndo").addEventListener("click", undo);
+document.getElementById("btnClear").addEventListener("click", () => { boxes = []; currentDots = []; draw(); });
+document.getElementById("btnSave").addEventListener("click", saveBoxes);
+window.addEventListener("keydown", e => {
+  if (e.key === "z" || e.key === "Z") undo();
+  if (e.key === "s" || e.key === "S") saveBoxes();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "camera_id": "PM-CAM-01",
+  "nodes": [
+    {
+      "id": "BLDG_MAIN",
+      "x": 14.0,
+      "y": 2.0,
+      "type": "destination",
+      "virtual": false
+    },
+    {
+      "id": "WALK_CENTRAL",
+      "x": 14.0,
+      "y": 15.0,
+      "type": "destination",
+      "virtual": false
+    }
+  ],
+  "edges": [],
+  "walk_distance_m": {
+    "S1": {
+      "BLDG_MAIN": 7.06,
+      "WALK_CENTRAL": 10.35
+    },
+    "S2": {
+      "BLDG_MAIN": 4.3,
+      "WALK_CENTRAL": 8.7
+    },
+    "S3": {
+      "BLDG_MAIN": 6.41,
+      "WALK_CENTRAL": 9.91
+    },
+    "S4": {
+      "BLDG_MAIN": 9.66,
+      "WALK_CENTRAL": 12.27
+    },
+    "S5": {
+      "BLDG_MAIN": 12.23,
+      "WALK_CENTRAL": 14.38
+    },
+    "S6": {
+      "BLDG_MAIN": 14.84,
+      "WALK_CENTRAL": 16.65
+    },
+    "S7": {
+      "BLDG_MAIN": 23.05,
+      "WALK_CENTRAL": 11.21
+    },
+    "S8": {
+      "BLDG_MAIN": 22.38,
+      "WALK_CENTRAL": 9.77
+    },
+    "S9": {
+      "BLDG_MAIN": 24.17,
+      "WALK_CENTRAL": 14.62
+    },
+    "S10": {
+      "BLDG_MAIN": 26.7,
+      "WALK_CENTRAL": 16.35
+    }
+  }
+}

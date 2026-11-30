@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a Spot — Dholakpur Institute SmartPark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a12;--gold:#c9a45c;--gold-soft:#e6c989;
+  --em:#2ee59d;--rd:#ff4d6d;--am:#fbbf24;--ev:#a78bfa;
+  --ink:#f2efe8;--dim:rgba(242,239,232,.66);--line:rgba(201,164,92,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Jost',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 56%,rgba(3,5,10,.62))}
+.glass{
+  background:rgba(10,14,24,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 50px -22px #000;
+}
+header{
+  position:fixed;top:16px;left:20px;right:20px;z-index:12;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none;
+}
+header>*{pointer-events:auto}
+.brand-bar{display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px}
+.back-link{font-size:12px;color:var(--gold-soft);text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.back-link:hover{text-decoration:underline}
+.brand-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--ink)}
+
+#panelToggle{
+  position:fixed;top:72px;left:20px;z-index:12;padding:8px 14px;border-radius:8px;
+  font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--gold-soft);cursor:pointer;
+}
+#panel{
+  position:fixed;top:114px;left:20px;bottom:20px;width:360px;z-index:11;
+  overflow-y:auto;border-radius:12px;padding:16px 18px;
+  transition:transform .35s cubic-bezier(.16,.84,.32,1),opacity .3s;
+}
+#panel.closed{transform:translateX(-400px);opacity:0;pointer-events:none}
+#panel::-webkit-scrollbar{width:4px}#panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
+
+.sec{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}.sec:last-child{border:0}
+h2{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--gold-soft);margin-bottom:8px}
+.sub{font-size:12px;color:var(--dim);line-height:1.5}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.st{padding:8px 4px;text-align:center;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.st b{display:block;font-size:18px;font-weight:600}.st span{font-size:10px;color:var(--dim);letter-spacing:.04em}
+
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{
+  flex:1;padding:8px 6px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:500;
+  color:var(--dim);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);cursor:pointer;transition:.2s;
+}
+.seg button.on{color:#060a12;background:var(--gold);border-color:var(--gold);font-weight:600}
+
+label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
+input,select{
+  width:100%;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(6,10,18,.85);color:var(--ink);font-family:inherit;font-size:13px;outline:none;
+}
+input:focus,select:focus{border-color:var(--gold)}
+
+.btn{
+  width:100%;margin-top:12px;padding:11px;border-radius:8px;border:0;
+  background:var(--gold);color:#060a12;font-family:inherit;font-size:12.5px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:.2s;
+}
+.btn:hover{background:var(--gold-soft)}
+.btn.ghost{background:transparent;color:var(--gold-soft);border:1px solid var(--line);margin-top:8px}
+.btn.ghost:hover{background:rgba(201,164,92,.14)}
+.btn.danger{background:transparent;color:var(--rd);border:1px solid rgba(255,77,109,.45);margin-top:8px}
+
+.selected-pill{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 12px;border-radius:8px;background:rgba(46,229,157,.1);border:1px solid rgba(46,229,157,.35);
+  font-size:13px;margin:8px 0;
+}
+.selected-pill.none{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:var(--dim)}
+
+.pass-card{
+  padding:14px;border-radius:10px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);
+}
+.pass-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pass-id{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--am)}
+.timer{font-size:22px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.pass-meta{font-size:12.5px;color:var(--ink);line-height:1.65}
+.pass-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+
+#views{
+  position:fixed;right:20px;bottom:20px;z-index:11;display:flex;gap:6px;padding:7px;border-radius:10px;flex-wrap:wrap;
+}
+#views button{
+  font-family:inherit;font-size:12px;color:var(--dim);background:transparent;
+  border:1px solid rgba(255,255,255,.12);padding:8px 13px;border-radius:7px;cursor:pointer;transition:.2s;
+}
+#views button.on{color:#060a12;background:var(--gold);border-color:var(--gold);font-weight:600}
+
+.tip{position:fixed;z-index:15;pointer-events:none;padding:7px 11px;border-radius:7px;font-size:12px;background:rgba(8,11,18,.94);border:1px solid var(--gold);opacity:0;transition:opacity .12s;white-space:nowrap}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-30px);z-index:25;padding:10px 18px;border-radius:999px;font-size:13px;background:rgba(8,11,18,.95);border:1px solid var(--gold);opacity:0;transition:.35s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:820px){
+  #panel{top:auto;width:auto;right:20px;height:44vh;bottom:76px}
+  #panel.closed{transform:translateY(120%)}
+  .brand-title{font-size:16px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vig"></div>
+
+<header>
+  <div class="brand-bar glass">
+    <a class="back-link" href="index.html">← All Lots</a>
+    <span style="opacity:.25">|</span>
+    <a class="back-link" href="overview.html" id="ovLink">3D Overview</a>
+    <span style="opacity:.25">|</span>
+    <span class="brand-title" id="brandTitle">Dholakpur Institute · SmartPark</span>
+  </div>
+  <a class="brand-bar glass back-link" href="admin.html" id="admLink" style="text-decoration:none">Guard / Admin</a>
+</header>
+
+<button id="panelToggle" class="glass">✕ Hide Panel</button>
+
+<aside id="panel" class="glass">
+  <div class="sec">
+    <h2>Live Campus Lot</h2>
+    <div class="stats">
+      <div class="st"><b id="nFree" style="color:var(--em)">0</b><span>Free</span></div>
+      <div class="st"><b id="nOcc" style="color:var(--rd)">0</b><span>Occupied</span></div>
+      <div class="st"><b id="nRes" style="color:var(--am)">0</b><span>Reserved</span></div>
+      <div class="st"><b id="nEv" style="color:var(--ev)">0</b><span>Faculty/EV</span></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--em)"></i>Free</span>
+      <span><i style="background:var(--rd)"></i>Occupied</span>
+      <span><i style="background:var(--am)"></i>Reserved</span>
+      <span><i style="background:var(--ev)"></i>Faculty / EV</span>
+    </div>
+  </div>
+
+  <!-- Active Booking Pass (shown when booked) -->
+  <div class="sec" id="passSection" hidden>
+    <h2>Your Active Pass</h2>
+    <div class="pass-card">
+      <div class="pass-top">
+        <span class="pass-id" id="passIdLabel">PASS · DIE-0000</span>
+        <span class="timer" id="holdTimer">10:00</span>
+      </div>
+      <div class="pass-meta" id="passMeta"></div>
+      <button class="btn" id="btnDriveReserved">Drive Car to My Slot</button>
+      <div class="pass-actions">
+        <button class="btn ghost" id="btnExtend" style="margin-top:0">Extend +10m</button>
+        <button class="btn danger" id="btnCancel" style="margin-top:0">Cancel Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Form (shown when not yet booked) -->
+  <div class="sec" id="bookSection">
+    <h2>Reserve a Bay</h2>
+    <label>I am a</label>
+    <div class="seg" id="roleSeg">
+      <button data-role="student" class="on">Student</button>
+      <button data-role="faculty">Faculty</button>
+      <button data-role="visitor">Visitor</button>
+    </div>
+    <p class="sub" id="permitHint" style="margin-top:6px">Student Permit: Standard bays (A5–D10) &amp; Two-Wheelers.</p>
+
+    <label>Closest Destination</label>
+    <div style="display:flex;gap:6px">
+      <select id="dest">
+        <option value="BLDG_MAIN">University Building</option>
+        <option value="WALK_CENTRAL">Central Entry Gate</option>
+      </select>
+      <button class="btn ghost" id="btnAutoPick" style="width:auto;margin-top:0;padding:0 12px;white-space:nowrap">Auto-Pick</button>
+    </div>
+
+    <div class="selected-pill none" id="selBox">
+      <span id="selText">Tap any green bay on the 3D map</span>
+      <strong id="selWalk"></strong>
+    </div>
+    <button class="btn ghost" id="btnPreviewDrive" hidden>Preview Drive to Slot</button>
+
+    <form id="bookForm">
+      <label>Full Name</label>
+      <input type="text" id="inpName" placeholder="e.g. Tanisha Sharma" required />
+      <label id="lblId">Enrollment Number</label>
+      <input type="text" id="inpId" placeholder="e.g. DIE-2026-042" required />
+      <label>Vehicle Number</label>
+      <input type="text" id="inpVeh" placeholder="e.g. MH-01-AB-1234" required />
+      <label>Parking Duration</label>
+      <select id="inpDur">
+        <option value="1 Hour">1 Hour</option>
+        <option value="2 Hours" selected>2 Hours</option>
+        <option value="4 Hours">4 Hours</option>
+        <option value="Full Day">Full Day</option>
+      </select>
+      <button type="submit" class="btn">Reserve Bay (10-Min Hold)</button>
+    </form>
+  </div>
+</aside>
+
+<div id="views" class="glass">
+  <button data-v="lot" class="on">Lot View</button>
+  <button data-v="plan">Top-Down</button>
+  <button data-v="cine">Cinematic</button>
+  <button data-v="follow">Follow Car</button>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script src="platform_store.js"></script>
+<script src="../clients/dholakpur-institute/data_bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const COL={free:0x2ee59d,occupied:0xff4d6d,reserved:0xfbbf24,faculty_ev:0xa78bfa};
+const CSS={free:'#2ee59d',occupied:'#ff4d6d',reserved:'#fbbf24',faculty_ev:'#a78bfa'};
+const FACULTY_ONLY_BAYS=new Set(['A1','A2','A3','A4']);
+const CX_M=20.75,CY_M=15.5;
+const toScene=(mx,my)=>[mx-CX_M,-(my-CY_M)];
+let rs=11;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.remove('on'),2800)};
+
+/* ---------- Scene ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(1);R.setSize(innerWidth,innerHeight);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.shadowMap.enabled=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x060a12);scene.fog=new THREE.FogExp2(0x060a12,.0072);
+const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,500);
+const controls=new THREE.OrbitControls(camera,R.domElement);
+controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI/2-.04;controls.minDistance=6;controls.maxDistance=110;controls.autoRotateSpeed=.4;
+
+scene.add(new THREE.HemisphereLight(0xaec4ff,0x1b2230,.75));
+const flood=new THREE.DirectionalLight(0xdfeaff,.65);flood.position.set(16,28,-10);flood.castShadow=true;
+flood.shadow.mapSize.set(1024,1024);Object.assign(flood.shadow.camera,{left:-52,right:52,top:38,bottom:-38,near:1,far:120});flood.shadow.bias=-.0005;flood.shadow.radius=3;scene.add(flood);
+
+const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t};
+const concrete=mk(512,512,(g,w,h)=>{g.fillStyle='#646a68';g.fillRect(0,0,w,h);for(let i=0;i<4000;i++){g.fillStyle='rgba('+(rnd()<.5?'0,0,0':'255,255,255')+','+(rnd()*.05)+')';g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}g.strokeStyle='rgba(30,34,33,.45)';g.lineWidth=2;g.strokeRect(0,0,w,h)});
+concrete.wrapS=concrete.wrapT=THREE.RepeatWrapping;concrete.repeat.set(9,7);
+const paver=mk(256,256,(g,w,h)=>{g.fillStyle='#8c8a86';g.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=((x+y)%2?'#9a9792':'#807d78');g.fillRect(x*32+1,y*32+1,30,30)}});
+paver.wrapS=paver.wrapT=THREE.RepeatWrapping;paver.repeat.set(1,9);
+const winTex=mk(128,256,(g,w,h)=>{g.fillStyle='#1b2433';g.fillRect(0,0,w,h);for(let y=0;y<256;y+=16)for(let x=0;x<128;x+=16){g.fillStyle=rnd()<.34?'#ffd9a0':'#2b3a52';g.fillRect(x+2,y+2,12,12)}});
+winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;
+const glowTex=mk(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(235,244,255,.95)');r.addColorStop(.3,'rgba(210,230,255,.3)');r.addColorStop(1,'rgba(210,230,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
+
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95},o||{}));
+const add=(m,x,y,z,cast,rec)=>{m.position.set(x,y,z);m.castShadow=!!cast;m.receiveShadow=rec!==false;scene.add(m);return m};
+add(new THREE.Mesh(new THREE.PlaneGeometry(110,60),new THREE.MeshStandardMaterial({map:concrete,roughness:.72,metalness:.05})),0,0,2).rotation.x=-Math.PI/2;
+add(new THREE.Mesh(new THREE.PlaneGeometry(160,70),std(0x1f4a2b)),0,-.02,-51).rotation.x=-Math.PI/2;
+add(new THREE.Mesh(new THREE.PlaneGeometry(500,500),std(0x0a0f14)),0,-.05,0).rotation.x=-Math.PI/2;
+
+/* Clickable Landmarks */
+const landmarks3D=[];
+function makeSign(txt,x,y,z,w,h){
+  const t=mk(512,128,(g,cw,ch)=>{g.fillStyle='rgba(8,11,18,.88)';g.fillRect(4,4,cw-8,ch-8);g.strokeStyle='#c9a45c';g.lineWidth=4;g.strokeRect(4,4,cw-8,ch-8);g.font='600 32px "Jost",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f1e6cc';g.fillText(txt,cw/2,ch/2+2)});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  m.position.set(x,y,z);scene.add(m);return m;
+}
+function tagLM(m,info){m.userData.lm=info;landmarks3D.push(m);return m}
+const walk=add(new THREE.Mesh(new THREE.PlaneGeometry(2.6,32),new THREE.MeshStandardMaterial({map:paver,roughness:.8})),1.0,.015,-31.5);walk.rotation.x=-Math.PI/2;
+tagLM(walk,{dest:'WALK_CENTRAL',name:'Central Entry Gate'});
+tagLM(makeSign('CENTRAL ENTRY GATE',1.0,2.4,-16.2,6.4,1.6),{dest:'WALK_CENTRAL',name:'Central Entry Gate'});
+
+const hedgeM=std(0x2b6a38,{roughness:1}),ballM=std(0x3a8346,{roughness:1});
+[[-34,-.6],[2.6,12.5],[15.5,34]].forEach(h=>{const L=h[1]-h[0];add(new THREE.Mesh(new THREE.BoxGeometry(L,.95,1.4),hedgeM),(h[0]+h[1])/2,.47,-16.6,true)});
+[-18,-15.5,-13,-10.5,-8,-5.5,-3,-1.2,3.5,5.5,7.8,10,16.5,18.8].forEach(x=>add(new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),ballM),x,1.1,-16.6,true));
+[[-3.5,-21.2],[5.5,-21.2]].forEach(b=>add(new THREE.Mesh(new THREE.BoxGeometry(1.8,.14,.5),std(0x7a5a3a)),b[0],.5,b[1],true));
+
+(function(){
+  const t=winTex.clone();t.needsUpdate=true;t.repeat.set(5,3);
+  const bInfo={dest:'BLDG_MAIN',name:'University Building'};
+  tagLM(add(new THREE.Mesh(new THREE.BoxGeometry(20,15,9),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.72,roughness:.5,metalness:.3})),26,7.5,-25.5,true),bInfo);
+  tagLM(add(new THREE.Mesh(new THREE.BoxGeometry(5,.4,3.5),std(0x2a3140)),22,3.4,-19.5,true),bInfo);
+  tagLM(add(new THREE.Mesh(new THREE.BoxGeometry(3.6,3,.3),new THREE.MeshBasicMaterial({color:0xffe2b0})),22,1.6,-21.1),bInfo);
+  tagLM(makeSign('UNIVERSITY BUILDING',24,16.6,-21.5,8.2,2.0),bInfo);
+})();
+makeSign('MAIN ENTRY GATE',17.75,2.0,14.5,5.4,1.3);
+
+/* Trees, Palms, Lamps */
+const nz=(x,y,z)=>Math.sin(x*3.1+y*2.3)*Math.cos(z*2.7+y*1.7);
+function blob(r,mat){const g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.16*nz(x,y,z);p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=true;return m}
+const sway=[];
+function tree(x,z,s,col){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,2.4,8),std(0x4a3a2c));tr.position.y=1.2;tr.castShadow=true;g.add(tr);
+  const m=std(col,{roughness:.9}),c=new THREE.Group();[[0,3.6,0,2.2],[1.1,4.5,.4,1.5],[-1,4.2,-.6,1.6]].forEach(b=>{const o=blob(b[3],m);o.position.set(b[0],b[1],b[2]);c.add(o)});g.add(c);g.scale.setScalar(s);g.position.set(x,0,z);scene.add(g);sway.push({o:c,a:.012,p:rnd()*6,s:.8})}
+function palm(x,z,s){const g=new THREE.Group(),tk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,4.6,8),std(0x6b5a45));tk.position.y=2.3;tk.rotation.z=.07;tk.castShadow=true;g.add(tk);
+  const top=new THREE.Group();top.position.set(-.16,4.6,0);const fm=new THREE.MeshStandardMaterial({color:0x2f7a3c,roughness:.85,side:THREE.DoubleSide});
+  for(let i=0;i<11;i++){const f=new THREE.PlaneGeometry(.7,4,1,8),p=f.attributes.position;for(let j=0;j<p.count;j++){const y=p.getY(j)+2;p.setZ(j,-.07*y*y);p.setX(j,p.getX(j)*(1-y*.12))}f.translate(0,2,0);f.computeVertexNormals();
+    const m=new THREE.Mesh(f,fm);m.rotation.set(-Math.PI/2+.5,0,0);const pv=new THREE.Group();pv.rotation.y=i/11*Math.PI*2;pv.add(m);m.castShadow=true;top.add(pv)}
+  g.add(top);g.scale.setScalar(s);g.position.set(x,0,z);scene.add(g);sway.push({o:top,a:.035,p:rnd()*6,s:1.1})}
+[[-22,-21,1.2,0x1f5a33],[-9.4,-20,1,0x2a6a3a],[-5.6,-20.6,1.1,0x3a7d40],[11,-19.6,1,0x5aa05a],[16,-20.5,1.1,0x24582f]].forEach(t=>tree(t[0],t[1],t[2],t[3]));
+[[-18,18.2,1.2],[-6.5,18.5,1.1],[5.5,18.3,1.25],[17.5,18.4,1.15]].forEach(p=>palm(p[0],p[1],p[2]));
+const lampM=new THREE.MeshStandardMaterial({color:0x2b3140,roughness:.5,metalness:.6}),halos=[];
+[-14.5,-1.5,10.5].forEach(x=>{const z=-17.5;add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.16,9,8),lampM),x,4.5,z,true);add(new THREE.Mesh(new THREE.BoxGeometry(2.2,.14,.14),lampM),x+1,9,z);add(new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.4),new THREE.MeshBasicMaterial({color:0xeaf4ff})),x+2,8.9,z);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85}));sp.scale.set(9,9,1);sp.position.set(x+2,8.8,z);scene.add(sp);halos.push(sp);
+  const l=new THREE.PointLight(0xdfeaff,1.0,36,1.5);l.position.set(x+2,8,z+1);scene.add(l)});
+
+/* Markings */
+const white=new THREE.MeshBasicMaterial({color:0xe9ecef,transparent:true,opacity:.8});
+function arrow(x,z,ang){const s=new THREE.Shape();s.moveTo(-1.4,-.18);s.lineTo(.5,-.18);s.lineTo(.5,-.6);s.lineTo(1.5,0);s.lineTo(.5,.6);s.lineTo(.5,.18);s.lineTo(-1.4,.18);const m=new THREE.Mesh(new THREE.ShapeGeometry(s),white);m.rotation.set(-Math.PI/2,0,ang);m.position.set(x,.03,z);scene.add(m)}
+[[-10,-7.75,Math.PI],[10,-7.75,0],[-10,7.75,Math.PI],[4,7.75,Math.PI],[16,7.75,Math.PI],[-18.0,0,Math.PI*1.5],[17.8,0,Math.PI*.5]].forEach(a=>arrow(a[0],a[1],a[2]));
+
+/* Vehicles */
+const bs=new THREE.Shape();[[-2.1,.4],[-2.1,.85],[-1.2,.95],[1.2,.95],[2.05,.75],[2.1,.4]].forEach((p,i)=>i?bs.lineTo(p[0],p[1]):bs.moveTo(p[0],p[1]));
+const bodyG=new THREE.ExtrudeGeometry(bs,{depth:1.5,bevelEnabled:true,bevelThickness:.12,bevelSize:.12,bevelSegments:3}).translate(0,0,-.75);
+const cs=new THREE.Shape();[[-1.3,.95],[-.8,1.4],[.7,1.4],[1.25,.95]].forEach((p,i)=>i?cs.lineTo(p[0],p[1]):cs.moveTo(p[0],p[1]));
+const cabG=new THREE.ExtrudeGeometry(cs,{depth:1.3,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2}).translate(0,0,-.65);
+const glass=new THREE.MeshStandardMaterial({color:0x0b1220,roughness:.1,metalness:.8}),tyre=std(0x0c0d10),tail=new THREE.MeshBasicMaterial({color:0xff3a4e}),head=new THREE.MeshBasicMaterial({color:0xfff6dc});
+const wheelG=new THREE.CylinderGeometry(.36,.36,.28,14).rotateX(Math.PI/2),carCols=[0xcfd3d8,0x3a3f48,0xf2f2f0,0x7a8696,0x1f2a3f,0x8a2f3b,0x2b2f36];
+function makeCar(ci){const g=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:carCols[ci%carCols.length],roughness:.35,metalness:.6});
+  const a=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  a(bodyG,bm,0,0,0);a(cabG,glass,0,0,0);a(new THREE.BoxGeometry(1.5,.05,1.2),bm,-.05,1.43,0);
+  [[1.3,.9],[1.3,-.9],[-1.3,.9],[-1.3,-.9]].forEach(p=>a(wheelG,tyre,p[0],.36,p[1]));
+  [-.55,.55].forEach(z=>{a(new THREE.BoxGeometry(.06,.1,.4),head,2.2,.72,z);a(new THREE.BoxGeometry(.06,.08,.42),tail,-2.2,.78,z)});return g}
+function makeBike(){const g=new THREE.Group(),m=std(0x1a1d24,{roughness:.5,metalness:.5});const a=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o)};
+  const w=new THREE.CylinderGeometry(.3,.3,.12,12).rotateX(Math.PI/2);a(w,.55,.3,0);a(w,-.55,.3,0);a(new THREE.BoxGeometry(1.1,.3,.28),0,.55,0);a(new THREE.BoxGeometry(.5,.12,.3),-.1,.78,0);return g}
+
+/* Graph + Slots */
+let slots=[],G={nodes:{},adj:{},gate:'GATE_IN'},DC=null,role='student',selected=null,hovered=null,activeBooking=null,holdTimerId=null,holdSeconds=600;
+function setGraph(N,E){G={nodes:N,adj:{},gate:'GATE_IN',cache:{}};Object.keys(N).forEach(k=>G.adj[k]=[]);E.forEach(e=>{const a=N[e.from],b=N[e.to];if(!a||!b)return;G.adj[e.from].push({to:e.to,len:e.length_m||Math.hypot(a.x-b.x,a.z-b.z)})})}
+function dij(src){if(G.cache[src])return G.cache[src];const d={},p={},q=new Set(Object.keys(G.nodes));q.forEach(k=>d[k]=Infinity);d[src]=0;
+  while(q.size){let u=null,b=Infinity;q.forEach(k=>{if(d[k]<b){b=d[k];u=k}});if(u===null)break;q.delete(u);G.adj[u].forEach(e=>{const nd=d[u]+e.len;if(nd<d[e.to]){d[e.to]=nd;p[e.to]=u}})}
+  return G.cache[src]={d,p}}
+function nodePath(a,b){const r=dij(a);if(r.d[b]===Infinity)return null;const o=[];let c=b;while(c){o.unshift(c);c=r.p[c]}return {ids:o,len:r.d[b]}}
+
+function isEligible(s){
+  if(s.state==='occupied'||s.state==='reserved')return false;
+  if(role==='faculty')return true;
+  if(role==='student')return !FACULTY_ONLY_BAYS.has(s.id);
+  return s.type==='4W'&&(s.row==='C'||s.row==='D');
+}
+function slotColorKey(s){
+  if(s.state==='occupied')return 'occupied';
+  if(s.state==='reserved')return 'reserved';
+  if(FACULTY_ONLY_BAYS.has(s.id))return 'faculty_ev';
+  return 'free';
+}
+
+const slotG=new THREE.Group(),labG=new THREE.Group(),carG=new THREE.Group(),fills=[];
+scene.add(slotG,labG,carG);
+const ring=(w,d,t,i)=>{const s=new THREE.Shape(),h=new THREE.Path();s.moveTo(-d/2+i,-w/2+i);s.lineTo(d/2-i,-w/2+i);s.lineTo(d/2-i,w/2-i);s.lineTo(-d/2+i,w/2-i);s.closePath();
+  h.moveTo(-d/2+i+t,-w/2+i+t);h.lineTo(-d/2+i+t,w/2-i-t);h.lineTo(d/2-i-t,w/2-i-t);h.lineTo(d/2-i-t,-w/2+i+t);h.closePath();s.holes.push(h);return new THREE.ShapeGeometry(s)};
+
+function buildSlots(){
+  slots.forEach(s=>{
+    const col=COL[slotColorKey(s)],g=new THREE.Group();g.position.set(s.cx,.045,s.cz);g.rotation.y=s.yaw;slotG.add(g);
+    const fm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,depthWrite:false});
+    const frm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,depthWrite:false});
+    const fill=new THREE.Mesh(new THREE.PlaneGeometry(s.d-.25,s.w-.25),fm);fill.rotation.x=-Math.PI/2;fill.userData.slot=s;g.add(fill);
+    const fr=new THREE.Mesh(ring(s.w,s.d,.07,.08),frm);fr.rotation.x=-Math.PI/2;fr.position.y=.01;g.add(fr);
+    s.m={fm,frm,fill};fills.push(fill);
+    const f=[Math.cos(s.yaw),-Math.sin(s.yaw)],lx=s.cx-f[0]*(s.d/2-.85),lz=s.cz-f[1]*(s.d/2-.85);
+    const t=mk(128,64,(x,w,h)=>{x.font='600 36px "Jost",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(242,239,232,.92)';x.fillText(s.id,w/2,h/2+2)});
+    const l=new THREE.Mesh(new THREE.PlaneGeometry(s.type==='2W'?.75:1.4,s.type==='2W'?.4:.7),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+    l.rotation.x=-Math.PI/2;l.position.set(lx,.06,lz);labG.add(l);
+    if(s.state==='occupied'){const o=s.type==='2W'?makeBike():makeCar(Math.floor(rnd()*7));o.position.set(s.cx,0,s.cz);o.rotation.y=s.yaw;carG.add(o);s.car=o}
+  });
+  updateStats();
+}
+function recolorSlot(s){
+  const c=new THREE.Color(COL[slotColorKey(s)]);
+  [s.m.fm,s.m.frm].forEach(m=>gsap.to(m.color,{r:c.r,g:c.g,b:c.b,duration:.45}));
+  updateStats();
+}
+function updateStats(){
+  let f=0,o=0,r=0,ev=0;
+  slots.filter(s=>s.type==='4W').forEach(s=>{
+    if(s.state==='occupied')o++;
+    else if(s.state==='reserved')r++;
+    else if(FACULTY_ONLY_BAYS.has(s.id))ev++;
+    else f++;
+  });
+  $('#nFree').textContent=f;$('#nOcc').textContent=o;$('#nRes').textContent=r;$('#nEv').textContent=ev;
+}
+
+/* Routing + Drive Animation */
+const routeG=new THREE.Group();scene.add(routeG);let chev=[],routePath=null;
+function makePath(rawPts,r){
+  // Deduplicate consecutive identical points (shared Row A/B & C/D aisle nodes)
+  const pts=[];
+  for(const pt of rawPts){
+    if(!pts.length||Math.hypot(pt[0]-pts[pts.length-1][0],pt[1]-pts[pts.length-1][1])>0.05)pts.push(pt);
+  }
+  const P=[];
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i];
+    if(i===0||i===pts.length-1){P.push(new THREE.Vector3(a[0],.08,a[1]));continue}
+    const p=pts[i-1],n=pts[i+1],l1=Math.hypot(a[0]-p[0],a[1]-p[1]),l2=Math.hypot(n[0]-a[0],n[1]-a[1]);
+    if(l1<0.05||l2<0.05){P.push(new THREE.Vector3(a[0],.08,a[1]));continue}
+    const rr=Math.min(r,l1/2,l2/2),u1=[(p[0]-a[0])/l1,(p[1]-a[1])/l1],u2=[(n[0]-a[0])/l2,(n[1]-a[1])/l2];
+    const A=[a[0]+u1[0]*rr,a[1]+u1[1]*rr],B=[a[0]+u2[0]*rr,a[1]+u2[1]*rr];
+    for(let t=0;t<=8;t++){const k=t/8;P.push(new THREE.Vector3((1-k)*(1-k)*A[0]+2*(1-k)*k*a[0]+k*k*B[0],.08,(1-k)*(1-k)*A[1]+2*(1-k)*k*a[1]+k*k*B[1]))}
+  }
+  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+P[i].distanceTo(P[i-1]));return {P,L,len:L[L.length-1]}
+}
+function at(path,d){d=Math.max(0,Math.min(path.len,d));let i=1;while(i<path.L.length-1&&path.L[i]<d)i++;const a=path.P[i-1],b=path.P[i],k=(d-path.L[i-1])/Math.max(1e-6,path.L[i]-path.L[i-1]);
+  return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,yaw:Math.atan2(-(b.z-a.z),b.x-a.x)}}
+function showRouteTo(s){
+  while(routeG.children.length)routeG.remove(routeG.children[0]);chev=[];routePath=null;
+  const np=nodePath('GATE_IN',s.node);if(!np)return null;
+  const pts=np.ids.map(k=>[G.nodes[k].x,G.nodes[k].z]);pts.push([s.cx,s.cz]);
+  routePath=makePath(pts,2.4);
+  if(routePath.P.length<2)return null;
+  const curve=new THREE.CatmullRomCurve3(routePath.P);
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,Math.ceil(routePath.len*3)),.11,6,false),new THREE.MeshBasicMaterial({color:0x5cd6ff,transparent:true,opacity:.6}));
+  routeG.add(tube);
+  const cg=new THREE.ShapeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(.35,0);sh.lineTo(-.25,.4);sh.lineTo(-.1,0);sh.lineTo(-.25,-.4);return sh})());
+  const cm=new THREE.MeshBasicMaterial({color:0xd8f6ff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+  const n=Math.max(6,Math.floor(routePath.len/1.7));
+  for(let i=0;i<n;i++){const m=new THREE.Mesh(cg,cm);m.rotation.x=-Math.PI/2;m.userData.o=i/n;routeG.add(m);chev.push(m)}
+  const rg=new THREE.Mesh(new THREE.RingGeometry(1.15,1.4,40),new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.85,side:THREE.DoubleSide}));
+  rg.rotation.x=-Math.PI/2;rg.position.set(s.cx,.1,s.cz);rg.userData.pulse=1;routeG.add(rg);
+  return pts;
+}
+function lerpA(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
+let busy=false,drivenCar=null;
+function driveCarTo(s){
+  if(busy)return toast('Car is already driving in…');
+  if(drivenCar){scene.remove(drivenCar);drivenCar=null;}
+  const pts=showRouteTo(s);if(!pts)return toast('Could not build route to '+s.id);
+  busy=true;const path=makePath(pts,2.4),p0=at(path,0),car=makeCar(2);
+  car.position.set(p0.x,0,p0.z);car.rotation.y=p0.yaw;scene.add(car);DC=car;drivenCar=car;
+  const st={d:0};
+  gsap.to(st,{d:path.len,duration:Math.max(2.6,path.len/7),ease:'power1.inOut',
+    onUpdate:()=>{const p=at(path,st.d);car.position.set(p.x,0,p.z);car.rotation.y=lerpA(car.rotation.y,p.yaw,.15)},
+    onComplete:()=>{busy=false;DC=null;gsap.to(car.rotation,{y:s.yaw,duration:.4});toast('Parked in Bay '+s.id+'!')}
+  });
+}
+
+/* Selection & Permit Rules */
+function walkTo(s,destId){const n=G.nodes[destId];return n?Math.round(Math.hypot(n.x-s.cx,n.z-s.cz)):0}
+function selectBay(s){
+  if(activeBooking)return toast('Cancel your current booking first to pick another bay.');
+  if(s.state==='occupied')return toast('Bay '+s.id+' is currently occupied.');
+  if(!isEligible(s)){
+    if(FACULTY_ONLY_BAYS.has(s.id))return toast('Bay '+s.id+' is Faculty & EV Priority only.');
+    return toast('Visitor permits can book Rows C & D near the Main Gate.');
+  }
+  selected=s;
+  const w=walkTo(s,$('#dest').value);
+  $('#selBox').classList.remove('none');
+  $('#selText').textContent='Selected: Bay '+s.id+(FACULTY_ONLY_BAYS.has(s.id)?' (Faculty/EV)':'');
+  $('#selWalk').textContent=w+' m walk';
+  $('#btnPreviewDrive').hidden=false;
+  showRouteTo(s);
+}
+
+/* Role Switcher */
+const ROLE_META={
+  student:{hint:'Student Permit: Standard bays (A5–D10) & Two-Wheelers.',idLbl:'Enrollment Number',ph:'e.g. DIE-2026-042'},
+  faculty:{hint:'Faculty Permit: All bays including Faculty & EV Priority (A1–A4).',idLbl:'Faculty ID',ph:'e.g. FAC-DIE-108'},
+  visitor:{hint:'Visitor Permit: Easy-access bays in Rows C & D near Entry Gate.',idLbl:'Visitor Phone / Gate Pass',ph:'e.g. +91 98XXX XXXXX'}
+};
+$$('#roleSeg button').forEach(b=>b.onclick=()=>{
+  role=b.dataset.role;
+  $$('#roleSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#permitHint').textContent=ROLE_META[role].hint;
+  $('#lblId').textContent=ROLE_META[role].idLbl;
+  $('#inpId').placeholder=ROLE_META[role].ph;
+  if(selected&&!isEligible(selected)){
+    selected=null;$('#selBox').classList.add('none');$('#selText').textContent='Tap any green bay on the 3D map';$('#selWalk').textContent='';$('#btnPreviewDrive').hidden=true;
+  }
+});
+
+/* Auto-Pick Nearest Eligible Bay */
+function autoPick(destKey){
+  if(destKey)$('#dest').value=destKey;
+  const dest=$('#dest').value;
+  const elig=slots.filter(s=>s.type==='4W'&&isEligible(s)).sort((a,b)=>walkTo(a,dest)-walkTo(b,dest));
+  if(!elig.length)return toast('No eligible free bays available right now.');
+  selectBay(elig[0]);
+  toast('Selected closest eligible bay: '+elig[0].id);
+}
+$('#btnAutoPick').onclick=()=>autoPick();
+$('#btnPreviewDrive').onclick=()=>{if(selected)driveCarTo(selected)};
+
+/* Booking + 10-Min Hold Countdown + Extend + Cancel */
+function fmtTime(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function releaseBooking(msg){
+  clearInterval(holdTimerId);
+  if(drivenCar){scene.remove(drivenCar);drivenCar=null;}
+  if(activeBooking){
+    activeBooking.slot.state='free';
+    recolorSlot(activeBooking.slot);
+  }
+  activeBooking=null;selected=null;
+  $('#passSection').hidden=true;$('#bookSection').hidden=false;
+  $('#selBox').classList.add('none');$('#selText').textContent='Tap any green bay on the 3D map';$('#selWalk').textContent='';$('#btnPreviewDrive').hidden=true;
+  while(routeG.children.length)routeG.remove(routeG.children[0]);chev=[];routePath=null;
+  if(msg)toast(msg);
+}
+$('#bookForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!selected)return toast('Please select a free bay on the 3D map first.');
+  const name=$('#inpName').value.trim(),uid=$('#inpId').value.trim(),veh=$('#inpVeh').value.trim().toUpperCase(),dur=$('#inpDur').value;
+  selected.state='reserved';
+  recolorSlot(selected);
+  const passId='DIE-'+Math.floor(1000+Math.random()*9000);
+  holdSeconds=600;
+  activeBooking={slot:selected,passId,name,uid,veh,dur};
+  $('#passIdLabel').textContent='PASS · '+passId;
+  $('#holdTimer').textContent=fmtTime(holdSeconds);
+  $('#passMeta').innerHTML=`<strong>Bay ${selected.id}</strong> · ${role.toUpperCase()}<br>${name} (${uid})<br>Vehicle: ${veh} · ${dur}`;
+  $('#bookSection').hidden=true;$('#passSection').hidden=false;
+  showRouteTo(selected);
+  clearInterval(holdTimerId);
+  holdTimerId=setInterval(()=>{
+    holdSeconds--;
+    $('#holdTimer').textContent=fmtTime(Math.max(0,holdSeconds));
+    if(holdSeconds<=0)releaseBooking('Hold expired (no-show). Bay released.');
+  },1000);
+  toast('Bay '+selected.id+' reserved! Hold active for 10:00.');
+};
+$('#btnExtend').onclick=()=>{holdSeconds+=600;$('#holdTimer').textContent=fmtTime(holdSeconds);toast('Hold extended by +10 minutes.')};
+$('#btnCancel').onclick=()=>releaseBooking('Booking cancelled. Bay is free again.');
+$('#btnDriveReserved').onclick=()=>{if(activeBooking)driveCarTo(activeBooking.slot)};
+
+/* Panel Toggle & Camera Views */
+$('#panelToggle').onclick=function(){const closed=$('#panel').classList.toggle('closed');this.textContent=closed?'☰ Book a Spot':'✕ Hide Panel'};
+const V={lot:{p:[0,22,36],t:[0,0,1],f:54},plan:{p:[0,56,4],t:[0,0,0],f:40},cine:{p:[-34,15,24],t:[0,0,0],f:44}};
+let view='lot';
+function fly(p,t,f){gsap.to(camera.position,{x:p[0],y:p[1],z:p[2],duration:1.5,ease:'power3.inOut'});gsap.to(controls.target,{x:t[0],y:t[1],z:t[2],duration:1.5,ease:'power3.inOut'});gsap.to(camera,{fov:f,duration:1.5,ease:'power3.inOut',onUpdate:()=>camera.updateProjectionMatrix()})}
+$$('#views button').forEach(b=>b.onclick=()=>{
+  view=b.dataset.v;controls.autoRotate=view==='cine';
+  $$('#views button').forEach(x=>x.classList.toggle('on',x===b));
+  if(V[view])fly(V[view].p,V[view].t,V[view].f);
+  else if(view==='follow'&&!busy)toast('Click Preview Drive to Slot to follow your car.');
+});
+
+/* Raycasting */
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+function pick(e){
+  mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);
+  const hb=ray.intersectObjects(fills,false)[0];if(hb)return {slot:hb.object.userData.slot};
+  const hl=ray.intersectObjects(landmarks3D,false)[0];if(hl)return {lm:hl.object.userData.lm};
+  return null;
+}
+R.domElement.addEventListener('pointermove',e=>{
+  if(e.buttons)return;const hit=pick(e);hovered=hit&&hit.slot?hit.slot:null;const lm=hit&&hit.lm?hit.lm:null;
+  R.domElement.style.cursor=(hovered||lm)?'pointer':'grab';const t=$('#tip');
+  if(hovered){
+    const key=slotColorKey(hovered);
+    const label=key==='faculty_ev'?'Faculty / EV Only':hovered.state.toUpperCase();
+    t.innerHTML=`<b>${hovered.id}</b> · <span style="color:${CSS[key]}">${label}</span> · ${walkTo(hovered,$('#dest').value)} m walk`;
+    t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px';t.style.opacity=1;
+  }else if(lm){
+    t.innerHTML=`<b style="color:var(--gold)">${lm.name}</b> · Click to find nearest bay`;
+    t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px';t.style.opacity=1;
+  }else t.style.opacity=0;
+});
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{
+  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5){
+    const hit=pick(e);
+    if(hit&&hit.slot)selectBay(hit.slot);
+    else if(hit&&hit.lm)autoPick(hit.lm.dest);
+  }
+  down=null;
+});
+
+/* Boot Data */
+function applyData(sj,gj){
+  slots=sj.slots.map(o=>{
+    const [cx,cz]=toScene(o.centroid_m[0],o.centroid_m[1]),yaw=(o.heading_deg!==undefined?o.heading_deg:90)*Math.PI/180;
+    const xs=o.polygon_m.map(p=>p[0]),ys=o.polygon_m.map(p=>p[1]);
+    return {id:o.id,row:o.row,type:o.type||'4W',cx,cz,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys),yaw,node:o.entrance_node,state:o.state==='occupied'?'occupied':'free'};
+  });
+  const N={};gj.nodes.forEach(n=>{const [x,z]=toScene(n.x,n.y);N[n.id]={x,z}});
+  setGraph(N,gj.edges);buildSlots();
+}
+(async function(){
+  const baseDir = (window.SmartParkStore && window.SmartParkStore.getActiveFacility().dataDir) || '../clients/dholakpur-institute';
+  try{
+    const [sR,gR]=await Promise.all([fetch(baseDir + '/slots.json'),fetch(baseDir + '/graph.json')]);
+    if(!sR.ok||!gR.ok)throw new Error();
+    applyData(await sR.json(),await gR.json());
+  }catch(e){
+    if(window.__EXPLORER_DATA__)applyData(window.__EXPLORER_DATA__.slots,window.__EXPLORER_DATA__.graph);
+  }
+  camera.position.set(0,V.lot.p[1],V.lot.p[2]);controls.target.set(0,0,V.lot.t[2]);camera.updateProjectionMatrix();
+})();
+
+const clock=new THREE.Clock(),fv=new THREE.Vector3(),tmp=new THREE.Vector3();
+function frame(){
+  requestAnimationFrame(frame);const t=clock.getElapsedTime();
+  sway.forEach(s=>{s.o.rotation.z=Math.sin(t*s.s+s.p)*s.a});
+  halos.forEach((h,i)=>h.material.opacity=.78+.12*Math.sin(t*2+i*1.7));
+  slots.forEach(s=>{if(s.m)s.m.fm.opacity=(s===selected||s===hovered)?.38:.22});
+  if(routePath){chev.forEach(m=>{const d=((m.userData.o*routePath.len)+t*4)%routePath.len,p=at(routePath,d);m.position.set(p.x,.09,p.z);m.rotation.z=p.yaw});routeG.children.forEach(c=>{if(c.userData.pulse){const k=1+.18*Math.sin(t*4);c.scale.set(k,k,1)}})}
+  if(DC&&view==='follow'){fv.set(Math.cos(DC.rotation.y),0,-Math.sin(DC.rotation.y));tmp.copy(DC.position).addScaledVector(fv,-9);tmp.y=5;camera.position.lerp(tmp,.06);controls.target.lerp(tmp.copy(DC.position).addScaledVector(fv,3),.08)}
+  controls.update();R.render(scene,camera);
+}
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+frame();
+})();
+</script>
+<script src="platform_store.js"></script>
+<script>
+(function () {
+  if (!window.SmartParkStore) return;
+  const f = window.SmartParkStore.getActiveFacility();
+  const meta = window.SmartParkStore.CATEGORY_META[f.category] || window.SmartParkStore.CATEGORY_META.lot;
+  const q = "?facility=" + encodeURIComponent(f.id);
+  document.title = `Book a Spot — ${f.name} · SmartPark`;
+  const bt = document.getElementById("brandTitle");
+  if (bt) bt.textContent = `${f.shortName || f.name} · SmartPark`;
+  const ov = document.getElementById("ovLink");
+  const adm = document.getElementById("admLink");
+  if (ov) ov.href = "overview.html" + q;
+  if (adm) adm.href = "admin.html" + q;
+
+  // Update role button labels to match facility type (college, mall, lot, hospital, airport)
+  const roleBtns = document.querySelectorAll("#roleSeg button");
+  if (roleBtns.length === 3 && meta.roles && meta.roles.length === 3) {
+    roleBtns[0].textContent = meta.roles[0].label;
+    roleBtns[1].textContent = meta.roles[1].label;
+    roleBtns[2].textContent = meta.roles[2].label;
+  }
+  const inpId = document.getElementById("inpId");
+  if (inpId && meta.idPlaceholder) inpId.placeholder = meta.idPlaceholder;
+  const destSel = document.getElementById("dest");
+  if (destSel && f.category === "mall") {
+    destSel.options[0].text = "Phoenix Mall Entrance";
+    destSel.options[1].text = "Central Crosswalk";
+    const lotHeading = document.querySelector("#panel h2");
+    if (lotHeading) lotHeading.textContent = "Live Mall Lot (Night Vision)";
+  }
+})();
+</script>
+</body>
+</html>

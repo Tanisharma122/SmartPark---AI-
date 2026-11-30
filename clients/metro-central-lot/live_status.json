@@ -1,0 +1,186 @@
+{
+  "camera_id": "CAM-04",
+  "timestamp": "2026-11-29T21:55:07",
+  "total": 44,
+  "occupied": 31,
+  "free": 13,
+  "bikes": 0,
+  "bays": [
+    {
+      "id": "S1",
+      "state": "occupied"
+    },
+    {
+      "id": "S2",
+      "state": "occupied"
+    },
+    {
+      "id": "S3",
+      "state": "occupied"
+    },
+    {
+      "id": "S4",
+      "state": "occupied"
+    },
+    {
+      "id": "S5",
+      "state": "occupied"
+    },
+    {
+      "id": "S6",
+      "state": "free"
+    },
+    {
+      "id": "S7",
+      "state": "occupied"
+    },
+    {
+      "id": "S8",
+      "state": "occupied"
+    },
+    {
+      "id": "S9",
+      "state": "free"
+    },
+    {
+      "id": "S10",
+      "state": "occupied"
+    },
+    {
+      "id": "S11",
+      "state": "occupied"
+    },
+    {
+      "id": "S12",
+      "state": "free"
+    },
+    {
+      "id": "S13",
+      "state": "free"
+    },
+    {
+      "id": "S14",
+      "state": "occupied"
+    },
+    {
+      "id": "S15",
+      "state": "occupied"
+    },
+    {
+      "id": "S16",
+      "state": "occupied"
+    },
+    {
+      "id": "S17",
+      "state": "occupied"
+    },
+    {
+      "id": "S18",
+      "state": "occupied"
+    },
+    {
+      "id": "S19",
+      "state": "occupied"
+    },
+    {
+      "id": "S20",
+      "state": "occupied"
+    },
+    {
+      "id": "S21",
+      "state": "occupied"
+    },
+    {
+      "id": "S22",
+      "state": "occupied"
+    },
+    {
+      "id": "S23",
+      "state": "occupied"
+    },
+    {
+      "id": "S24",
+      "state": "occupied"
+    },
+    {
+      "id": "S25",
+      "state": "occupied"
+    },
+    {
+      "id": "S26",
+      "state": "occupied"
+    },
+    {
+      "id": "S27",
+      "state": "free"
+    },
+    {
+      "id": "S28",
+      "state": "occupied"
+    },
+    {
+      "id": "S29",
+      "state": "occupied"
+    },
+    {
+      "id": "S30",
+      "state": "occupied"
+    },
+    {
+      "id": "S31",
+      "state": "occupied"
+    },
+    {
+      "id": "S32",
+      "state": "free"
+    },
+    {
+      "id": "S33",
+      "state": "occupied"
+    },
+    {
+      "id": "S34",
+      "state": "occupied"
+    },
+    {
+      "id": "S35",
+      "state": "free"
+    },
+    {
+      "id": "S36",
+      "state": "free"
+    },
+    {
+      "id": "S37",
+      "state": "occupied"
+    },
+    {
+      "id": "S38",
+      "state": "occupied"
+    },
+    {
+      "id": "S39",
+      "state": "free"
+    },
+    {
+      "id": "S40",
+      "state": "free"
+    },
+    {
+      "id": "S41",
+      "state": "free"
+    },
+    {
+      "id": "S42",
+      "state": "free"
+    },
+    {
+      "id": "S43",
+      "state": "free"
+    },
+    {
+      "id": "S44",
+      "state": "occupied"
+    }
+  ]
+}

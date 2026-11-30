@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "camera_id": "CAM-04",
+  "image_size": {
+    "width": 1024,
+    "height": 548
+  },
+  "coordinate_system": {
+    "origin": "bottom-left corner of mapped lot on ground plane",
+    "x_axis": "right (East), metres",
+    "y_axis": "upward (North), metres",
+    "units": "m"
+  },
+  "distortion": {
+    "model": "radial_k1",
+    "k1": 0.0,
+    "cx": 512.0,
+    "cy": 274.0,
+    "rectified_lines_straight": true,
+    "note": "Painted horizontal/vertical lines remain straight; k1=0.0 verified via rectified_preview.png."
+  },
+  "scale_assumption": {
+    "bay_width_m": 2.5,
+    "bay_depth_m": 5.0,
+    "aisle_width_m": 5.5,
+    "confidence": 0.88,
+    "basis": "Standard perpendicular bay geometry (2.5m x 5.0m) cross-checked against central walkway width (~2.5m) and vehicle proportions."
+  },
+  "reference_points": [
+    {
+      "id": "RP01",
+      "px": [
+        121.0,
+        398.0
+      ],
+      "m": [
+        8.0,
+        10.5
+      ],
+      "description": "Center island S-edge, divider 1/2",
+      "error_px": 4.1,
+      "error_cm": 16.58
+    },
+    {
+      "id": "RP02",
+      "px": [
+        331.0,
+        398.0
+      ],
+      "m": [
+        15.5,
+        10.5
+      ],
+      "description": "Center island S-edge, divider 4/5",
+      "error_px": 1.37,
+      "error_cm": 6.66
+    },
+    {
+      "id": "RP03",
+      "px": [
+        613.0,
+        398.0
+      ],
+      "m": [
+        25.5,
+        10.5
+      ],
+      "description": "Center island S-edge, divider 8/9",
+      "error_px": 1.29,
+      "error_cm": 6.2
+    },
+    {
+      "id": "RP04",
+      "px": [
+        826.0,
+        398.0
+      ],
+      "m": [
+        33.0,
+        10.5
+      ],
+      "description": "Center island S-edge, divider 11/12",
+      "error_px": 1.48,
+      "error_cm": 7.33
+    },
+    {
+      "id": "RP05",
+      "px": [
+        154.0,
+        321.0
+      ],
+      "m": [
+        8.0,
+        15.5
+      ],
+      "description": "Center island midline, divider 1/2",
+      "error_px": 5.06,
+      "error_cm": 24.36
+    },
+    {
+      "id": "RP06",
+      "px": [
+        346.0,
+        321.0
+      ],
+      "m": [
+        15.5,
+        15.5
+      ],
+      "description": "Center island midline, divider 4/5",
+      "error_px": 2.43,
+      "error_cm": 13.59
+    },
+    {
+      "id": "RP07",
+      "px": [
+        601.0,
+        321.0
+      ],
+      "m": [
+        25.5,
+        15.5
+      ],
+      "description": "Center island midline, divider 8/9",
+      "error_px": 1.42,
+      "error_cm": 10.32
+    },
+    {
+      "id": "RP08",
+      "px": [
+        791.0,
+        321.0
+      ],
+      "m": [
+        33.0,
+        15.5
+      ],
+      "description": "Center island midline, divider 11/12",
+      "error_px": 1.73,
+      "error_cm": 12.12
+    },
+    {
+      "id": "RP09",
+      "px": [
+        194.0,
+        263.0
+      ],
+      "m": [
+        8.0,
+        20.5
+      ],
+      "description": "Center island N-edge, divider 1/2",
+      "error_px": 1.71,
+      "error_cm": 9.76
+    },
+    {
+      "id": "RP10",
+      "px": [
+        363.0,
+        263.0
+      ],
+      "m": [
+        15.5,
+        20.5
+      ],
+      "description": "Center island N-edge, divider 4/5",
+      "error_px": 0.7,
+      "error_cm": 5.59
+    },
+    {
+      "id": "RP11",
+      "px": [
+        590.0,
+        263.0
+      ],
+      "m": [
+        25.5,
+        20.5
+      ],
+      "description": "Center island N-edge, divider 8/9",
+      "error_px": 0.68,
+      "error_cm": 5.3
+    },
+    {
+      "id": "RP12",
+      "px": [
+        760.0,
+        263.0
+      ],
+      "m": [
+        33.0,
+        20.5
+      ],
+      "description": "Center island N-edge, divider 11/12",
+      "error_px": 0.57,
+      "error_cm": 5.39
+    }
+  ],
+  "homography_px_to_m": [
+    [
+      0.08649173,
+      0.07768135,
+      -21.33695899
+    ],
+    [
+      5.39e-05,
+      -0.10719776,
+      68.33493957
+    ],
+    [
+      3.31e-06,
+      0.00366031,
+      1.0
+    ]
+  ],
+  "homography_m_to_px": [
+    [
+      11.56240003,
+      5.04080463,
+      -97.75662452
+    ],
+    [
+      -0.00557637,
+      -2.80100304,
+      191.28739094
+    ],
+    [
+      -1.787e-05,
+      0.01023586,
+      0.3001517
+    ]
+  ],
+  "reprojection_error": {
+    "inliers": 12,
+    "total_points": 12,
+    "mean_px": 1.88,
+    "max_px": 5.06,
+    "mean_cm": 10.27,
+    "max_cm": 24.36
+  }
+}

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartPark — Phoenix Mall</title>
+<meta name="description" content="Mall parking made effortless. Check live night-vision CCTV availability, reserve your bay, and follow turn-by-turn guidance at Phoenix Mall." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+:root{
+  --bg:        #0a0a0b;
+  --bg-soft:   #111114;
+  --surface:   #141418;
+  --ink:       #f3efe6;
+  --ink-dim:   #b8b2a6;
+  --ink-faint: #6d685f;
+  --gold:      #c6a35c;
+  --gold-soft: #d8bd82;
+  --em:        #4ade80;
+  --am:        #fbbf24;
+  --line:      rgba(198,163,92,.26);
+  --line-soft: rgba(243,239,230,.1);
+  --serif:     "Cormorant Garamond", Georgia, serif;
+  --sans:      "Jost", system-ui, -apple-system, sans-serif;
+  --ease:      cubic-bezier(.16,.84,.32,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-weight:300;line-height:1.6;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+a{color:inherit;text-decoration:none}
+.eyebrow{font-family:var(--sans);font-size:.68rem;font-weight:400;letter-spacing:.42em;text-transform:uppercase;color:var(--gold)}
+
+/* ===== Loader ===== */
+.loader{
+  position:fixed;inset:0;z-index:1000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3rem;
+  background:var(--bg);transition:opacity .9s var(--ease),visibility .9s var(--ease);
+}
+.loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+.loader__crest{
+  width:64px;height:64px;border-radius:50%;border:1px solid var(--line);
+  display:grid;place-items:center;font-family:var(--serif);font-size:1.4rem;letter-spacing:.12em;color:var(--gold-soft);
+  animation:breathe 2.6s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.loader__bar{width:min(240px,54vw);height:1px;background:rgba(255,255,255,.12);overflow:hidden}
+.loader__bar span{display:block;height:100%;width:0%;background:var(--gold);transition:width .25s linear}
+.loader__pct{font-family:var(--serif);font-size:2rem;color:var(--ink);letter-spacing:.02em}
+.loader__pct i{font-style:normal;font-size:.9rem;color:var(--gold);margin-left:2px}
+.loader__label{font-size:.62rem;letter-spacing:.4em;text-transform:uppercase;color:var(--ink-faint)}
+
+/* ===== Minimalist Header ===== */
+.site-header{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.5rem clamp(1.2rem,4vw,3.2rem);
+  mix-blend-mode:difference;
+}
+.brand{display:flex;align-items:center;gap:.85rem}
+.brand__crest{
+  width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.65);
+  display:grid;place-items:center;font-family:var(--serif);font-size:.82rem;color:#fff;
+}
+.brand__word{font-size:.82rem;letter-spacing:.36em;font-weight:400;color:#fff;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:clamp(1rem,2.4vw,2.4rem)}
+.nav a{font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:#fff;opacity:.82;transition:opacity .3s}
+.nav a:hover{opacity:1}
+.nav__cta{border:1px solid rgba(255,255,255,.65);padding:.58rem 1.2rem;opacity:1 !important}
+
+/* ===== Pinned 3D Scroll Scene ===== */
+.scene{position:relative;height:760vh;background:var(--bg)}
+.sticky{position:relative;height:100vh;width:100%;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%}
+#stage canvas{display:block;width:100%;height:100%}
+
+.grade{position:absolute;inset:0;pointer-events:none;z-index:10}
+.grade--vignette{box-shadow:inset 0 0 24vw 6vw rgba(0,0,0,.78)}
+.grade--top{height:38%;top:0;background:linear-gradient(to bottom,rgba(10,10,11,.72),transparent)}
+.grade--bottom{height:42%;bottom:0;top:auto;background:linear-gradient(to top,rgba(10,10,11,.82),transparent)}
+
+.panel{position:absolute;z-index:20;opacity:0;visibility:hidden;will-change:transform,opacity;pointer-events:none}
+.panel--hero{
+  left:50%;top:45%;text-align:center;max-width:min(680px,90vw);width:90vw;pointer-events:auto;
+  padding:2rem 2.2rem;
+  background:radial-gradient(ellipse at center,rgba(10,10,11,.62) 0%,rgba(10,10,11,.24) 65%,transparent 100%);
+}
+.hero-title{
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(2.4rem,4.8vw,4.4rem);line-height:1.04;letter-spacing:-.015em;margin:0 0 1rem;
+  text-shadow:0 4px 28px rgba(0,0,0,.8);
+}
+.hero-title em{font-style:italic;color:var(--gold-soft);font-weight:300}
+.hero-sub{
+  font-size:clamp(.92rem,1.08vw,1.02rem);color:var(--ink);opacity:.88;max-width:44ch;margin:0 auto;letter-spacing:.015em;
+  text-shadow:0 2px 16px rgba(0,0,0,.9);
+}
+.hero-actions{margin-top:2rem;display:flex;justify-content:center;gap:1rem;flex-wrap:wrap}
+.btn-luxe{
+  display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 2.1rem;
+  border:1px solid var(--gold);background:var(--gold);color:var(--bg);
+  font-size:.72rem;font-weight:600;letter-spacing:.26em;text-transform:uppercase;
+  transition:background .35s var(--ease),transform .2s;
+}
+.btn-luxe:hover{background:var(--gold-soft);transform:translateY(-1px)}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 1.8rem;
+  border:1px solid rgba(243,239,230,.28);background:rgba(10,10,11,.4);
+  font-size:.72rem;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-dim);
+  transition:border-color .3s,color .3s;
+}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+
+.scroll-cue{
+  margin-top:2.2rem;font-size:.58rem;letter-spacing:.42em;text-transform:uppercase;color:var(--ink-faint);
+  display:flex;flex-direction:column;align-items:center;gap:.8rem;
+}
+.scroll-cue span{width:1px;height:42px;background:linear-gradient(var(--gold),transparent);animation:cue 2.2s var(--ease) infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.panel--left,.panel--right{
+  top:50%;max-width:min(390px,38vw);padding:1.75rem 2rem;text-align:left;
+  background:linear-gradient(135deg,rgba(10,10,11,.78),rgba(10,10,11,.45));
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(198,163,92,.2);border-left:2px solid var(--gold);
+}
+.panel--left{left:clamp(2rem,8vw,8.5rem)}
+.panel--right{right:clamp(2rem,8vw,8.5rem)}
+.panel__index{font-family:var(--serif);font-style:italic;font-size:1.1rem;color:var(--gold);display:block;margin-bottom:.3rem}
+.panel__kicker{font-size:.62rem;letter-spacing:.36em;text-transform:uppercase;color:var(--ink);opacity:.78;margin-bottom:.8rem}
+.panel__title{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,3.4vw,3rem);line-height:1.04;letter-spacing:-.01em;margin-bottom:.9rem}
+.panel__body{font-size:clamp(.86rem,.96vw,.94rem);color:var(--ink-dim);line-height:1.68;letter-spacing:.01em}
+.panel__spec{margin-top:1.2rem;padding-top:.85rem;border-top:1px solid var(--line);font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-dim)}
+.panel__spec i{font-style:normal;color:var(--gold);margin-right:.6em}
+
+.progress{position:absolute;left:0;bottom:0;z-index:40;width:100%;height:2px;background:rgba(255,255,255,.06)}
+.progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-soft))}
+.scene-count{position:absolute;bottom:1.4rem;right:clamp(1.2rem,4vw,3.2rem);z-index:40;font-family:var(--serif);font-size:1.05rem;color:var(--ink);letter-spacing:.1em}
+.scene-count i{font-style:normal;color:var(--ink-faint);font-size:.82rem;margin-left:.3em}
+
+/* ===== Editorial Sections Below ===== */
+.editorial-wrap{position:relative;z-index:30;background:var(--bg);border-top:1px solid var(--line)}
+.container{width:min(1160px,calc(100vw - 44px));margin:0 auto}
+.band{padding:clamp(4.5rem,8vw,7rem) 0;border-bottom:1px solid var(--line-soft)}
+.sec-head{max-width:44rem;margin-bottom:3rem}
+.sec-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.2vw,3.5rem);line-height:1.06;margin:.8rem 0 1rem}
+.sec-head h2 em{font-style:italic;color:var(--gold-soft)}
+.sec-head p{font-size:1rem;color:var(--ink-dim);line-height:1.72}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.card{padding:2rem;background:var(--surface);border:1px solid var(--line-soft);transition:border-color .3s,transform .3s}
+.card:hover{border-color:var(--line);transform:translateY(-3px)}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase}
+.tag-gold{color:var(--gold)}.tag-em{color:var(--em)}.tag-am{color:var(--am)}
+.card h3{font-family:var(--serif);font-size:1.75rem;font-weight:400;margin-bottom:.55rem}
+.card p{font-size:.92rem;color:var(--ink-dim);line-height:1.65;margin-bottom:1.3rem}
+.bar-wrap{height:2px;background:rgba(255,255,255,.08);margin-bottom:.85rem}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-soft))}
+.meta{display:flex;justify-content:space-between;font-size:.76rem;color:var(--ink-faint)}
+.meta strong{color:var(--ink);font-weight:500}
+
+.cta-banner{text-align:center;padding:clamp(4rem,7vw,6rem) 1.5rem;background:radial-gradient(650px 260px at 50% 0%,rgba(198,163,92,.14),transparent 70%)}
+.cta-banner h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.5vw,3.8rem);margin:.8rem 0 1rem}
+.cta-banner p{color:var(--ink-dim);max-width:44ch;margin:0 auto 2rem}
+
+.site-footer{padding:3rem 0;text-align:center;color:var(--ink-faint);font-size:.8rem;letter-spacing:.08em}
+.site-footer strong{color:var(--gold-soft);font-weight:400;letter-spacing:.2em;text-transform:uppercase}
+
+@media(max-width:920px){
+  .nav a:not(.nav__cta){display:none}
+  .grid-3{grid-template-columns:1fr}
+  .panel--left,.panel--right{left:1.5rem;right:auto;max-width:85vw}
+}
+</style>
+</head>
+<body>
+
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__crest">PM</div>
+    <div class="loader__bar"><span id="loaderFill"></span></div>
+    <div class="loader__pct"><span id="loaderPct">0</span><i>%</i></div>
+    <div class="loader__label">Welcome to Phoenix Mall</div>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#scene">
+      <div class="brand__crest">PM</div>
+      <span class="brand__word">Phoenix Mall</span>
+    </a>
+    <nav class="nav">
+      <a href="../../frontend/index.html">← All Lots</a>
+      <a href="#zones">Mall Zones</a>
+      <a href="#permits">Permits</a>
+      <a href="#how">How It Works</a>
+      <a href="../../frontend/admin.html?facility=phoenix-mall">Guard / Admin</a>
+      <a class="nav__cta" href="map3d.html">Book a Spot</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="scene" id="scene">
+      <div class="sticky" id="sticky">
+        <div id="stage"></div>
+        <div class="grade grade--vignette"></div>
+        <div class="grade grade--top"></div>
+        <div class="grade grade--bottom"></div>
+
+        <div class="panel panel--hero" data-panel="hero">
+          <h1 class="hero-title">The Architecture<br><em>of Mall Parking</em></h1>
+          <p class="hero-sub">See open bays in real time from our live night-vision CCTV, reserve your spot before entering Phoenix Mall, and follow turn-by-turn directions straight to your bay.</p>
+          <div class="hero-actions">
+            <a class="btn-luxe" href="map3d.html">Check Free Slots &amp; Book</a>
+            <a class="btn-ghost" href="#zones">Explore Zones</a>
+          </div>
+          <div class="scroll-cue"><span></span>Scroll to drive</div>
+        </div>
+
+        <article class="panel panel--left" data-panel="1">
+          <span class="panel__index">01</span>
+          <p class="panel__kicker">Arrival Without Friction</p>
+          <h2 class="panel__title">See What’s Free<br>Before You Enter</h2>
+          <p class="panel__body">No more circling the mall lot on weekends. View every free, occupied, and reserved bay across Phoenix Mall in one clear 3D map.</p>
+          <p class="panel__spec"><i>Live</i> 10 Mall Bays Tracked (S1–S10)</p>
+        </article>
+
+        <article class="panel panel--right" data-panel="2">
+          <span class="panel__index">02</span>
+          <p class="panel__kicker">Permit-Aware Access</p>
+          <h2 class="panel__title">Shopper, VIP<br>&amp; Staff Passes</h2>
+          <p class="panel__body">Choose your pass and instantly see available bays—including VIP &amp; EV priority spots right beside the Phoenix Mall Entrance and Crosswalk.</p>
+          <p class="panel__spec"><i>Access</i> Role-Based Bay Selection</p>
+        </article>
+
+        <article class="panel panel--left" data-panel="3">
+          <span class="panel__index">03</span>
+          <p class="panel__kicker">10-Minute Arrival Hold</p>
+          <h2 class="panel__title">Reserved &amp; Held<br>Just for You</h2>
+          <p class="panel__body">Book by duration and your bay turns amber immediately with a 10-minute countdown timer, extend option, and instant cancellation.</p>
+          <p class="panel__spec"><i>Hold</i> 10:00 Arrival Guarantee</p>
+        </article>
+
+        <article class="panel panel--right" data-panel="4">
+          <span class="panel__index">04</span>
+          <p class="panel__kicker">Turn-by-Turn Guidance</p>
+          <h2 class="panel__title">Gate to Bay,<br>Illuminated</h2>
+          <p class="panel__body">Follow the glowing route from the East Entry Gate straight to your assigned bay, or preview the 3D drive-in before you arrive.</p>
+          <p class="panel__spec"><i>Guide</i> Live Gate-to-Bay Route</p>
+        </article>
+
+        <div class="progress"><span id="progressFill"></span></div>
+        <div class="scene-count"><span id="movementNo">00</span><i>/ 04</i></div>
+      </div>
+    </section>
+
+    <div class="editorial-wrap">
+      <section class="band" id="zones">
+        <div class="container">
+          <div class="sec-head">
+            <p class="eyebrow">Live Mall Status</p>
+            <h2>Where Would You Like <em>to Park?</em></h2>
+            <p>Choose a zone near your destination at Phoenix Mall. All bays sync live with PM-CAM-01 YOLOv11 detection.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">East Curb · S1–S6</span><span class="tag-em">Live Synced</span></div>
+              <h3>Crosswalk &amp; Entrance</h3>
+              <p>Closest access to the Phoenix Mall pedestrian crosswalk and storefront entrance, with concrete wheel-stop bays.</p>
+              <div class="bar-wrap"><div class="bar-fill" style="width:18%"></div></div>
+              <div class="meta"><span>6 Main Bays</span><strong>1 min walk</strong></div>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">West Road · S7–S8</span><span class="tag-em">2 Free</span></div>
+              <h3>Express Street Wing</h3>
+              <p>Quick-in, quick-out bays right beside the main road entrance—ideal for short shopping stops and pickups.</p>
+              <div class="bar-wrap"><div class="bar-fill" style="width:10%"></div></div>
+              <div class="meta"><span>2 Express Bays</span><strong>2 min walk</strong></div>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">North Fence · S9–S10</span><span class="tag-am">2 Bays</span></div>
+              <h3>Storefront &amp; Staff Ring</h3>
+              <p>Quiet perimeter bays along the north fence with direct aisle access from all three entry paths.</p>
+              <div class="bar-wrap"><div class="bar-fill" style="width:15%"></div></div>
+              <div class="meta"><span>2 Perimeter Bays</span><strong>2–3 min walk</strong></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="permits">
+        <div class="container">
+          <div class="sec-head">
+            <p class="eyebrow">Mall Permit Rules</p>
+            <h2>Tailored Access for <em>Every Driver</em></h2>
+            <p>Select your pass when booking at Phoenix Mall—instantly reserve your bay with a 10-minute arrival hold.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">VIP / EV</span><span>Priority Zones</span></div>
+              <h3>VIP &amp; EV Priority</h3>
+              <p>Priority access right beside the Phoenix Mall crosswalk and main entrance.</p>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-em">Shopper Pass</span><span>S1–S10</span></div>
+              <h3>Mall Shoppers</h3>
+              <p>Book any live open bay across S1–S10 using your membership or mobile pass.</p>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-am">Staff Pass</span><span>S7–S10</span></div>
+              <h3>Mall Staff</h3>
+              <p>Dedicated long-stay perimeter access for Phoenix Mall store and operations teams.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="how">
+        <div class="container">
+          <div class="sec-head">
+            <p class="eyebrow">Simple 3-Step Flow</p>
+            <h2>From Gate to Bay in <em>Three Steps</em></h2>
+          </div>
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">Step 01</span></div>
+              <h3>Explore &amp; Pick Your Bay</h3>
+              <p>Open the interactive 3D campus map, choose your role, and tap any green bay—or let us pick the closest spot to your building.</p>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">Step 02</span></div>
+              <h3>Reserve with 10-Min Hold</h3>
+              <p>Enter your name, ID, vehicle number, and duration. Your bay turns amber immediately with a live 10-minute arrival countdown.</p>
+            </article>
+            <article class="card">
+              <div class="card-top"><span class="tag-gold">Step 03</span></div>
+              <h3>Follow the Glowing Route</h3>
+              <p>Preview your drive-in path in 3D from the entry gate straight to your bay, or extend / cancel anytime from your pass.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-banner">
+        <div class="container">
+          <p class="eyebrow">Ready to Park?</p>
+          <h2>Reserve Your Spot in 30 Seconds</h2>
+          <p>Explore the live 3D mall lot, preview your drive-in route, and lock in your parking bay before arriving.</p>
+          <a class="btn-luxe" href="map3d.html">Open 3D Map &amp; Book Now →</a>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="container">
+          <p><strong>Phoenix Mall · SmartPark AI</strong></p>
+          <p style="margin-top:.45rem">Live Night-Vision Mobility Portal · Shopper, VIP &amp; Staff Parking</p>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const stageEl=$('#stage');
+const W=()=>window.innerWidth,H=()=>window.innerHeight;
+gsap.registerPlugin(ScrollTrigger);
+
+/* ---------- Loader + Smooth Hero Text Reveal ---------- */
+const loaderEl=$('#loader'),fillEl=$('#loaderFill'),pctEl=$('#loaderPct');
+let pct=0;
+const loadTimer=setInterval(()=>{
+  pct=Math.min(100,pct+14);
+  fillEl.style.width=pct+'%';
+  pctEl.textContent=pct;
+  if(pct>=100){
+    clearInterval(loadTimer);
+    setTimeout(()=>{
+      loaderEl.classList.add('is-done');
+      gsap.from('.panel--hero > *',{opacity:0,y:20,duration:.95,stagger:.1,ease:'power3.out',clearProps:'transform,opacity'});
+    },220);
+  }
+},40);
+
+/* ---------- Three.js Studio Obsidian Scene (Exact Main page quality) ---------- */
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.setSize(W(),H());
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+renderer.shadowMap.enabled=false;
+stageEl.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+(function(){
+  const c=document.createElement('canvas');c.width=2;c.height=256;
+  const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#070709');gr.addColorStop(.48,'#101218');gr.addColorStop(.78,'#26201a');gr.addColorStop(1,'#473824');
+  g.fillStyle=gr;g.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;scene.background=t;
+})();
+scene.fog=new THREE.FogExp2(0x121114,.0085);
+const camera=new THREE.PerspectiveCamera(48,W()/H(),.1,700);
+
+const envTex=(function(){
+  const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();
+  const dg=new THREE.SphereGeometry(60,32,16),cl=[],p=dg.attributes.position;
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/60,v=y>0?.12*(1-y):.04;cl.push(v*1.1,v,v*.9)}
+  dg.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
+  es.add(new THREE.Mesh(dg,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true})));
+  const strip=(w,h,x,y,z,r,g,b)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));m.material.color.setRGB(r,g,b);m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+  strip(36,10,-28,22,-10,5.5,4.2,2.4);strip(24,8,26,16,22,2.0,2.2,2.8);strip(44,3,0,32,0,3.2,2.9,2.4);
+  return pm.fromScene(es,.04).texture;
+})();
+
+scene.add(new THREE.HemisphereLight(0xc8c0b4,0x141418,.55));
+const sun=new THREE.DirectionalLight(0xf3d49c,1.35);sun.position.set(-22,20,-12);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-50,right:50,top:36,bottom:-36,near:1,far:120});sun.shadow.bias=-.0005;sun.shadow.radius=3;scene.add(sun);
+const rim=new THREE.DirectionalLight(0x8a9bb8,.45);rim.position.set(22,12,22);scene.add(rim);
+[[-20,10],[0,10],[-20,-10],[0,-10]].forEach(p=>{const l=new THREE.PointLight(0xd8b472,.65,24);l.position.set(p[0],5.2,p[1]);scene.add(l)});
+
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(700,700),new THREE.MeshStandardMaterial({color:0x131614,roughness:.95}));grass.rotation.x=-Math.PI/2;grass.position.y=-.03;grass.receiveShadow=true;scene.add(grass);
+const asph=new THREE.Mesh(new THREE.PlaneGeometry(78,23),new THREE.MeshStandardMaterial({color:0x14161b,roughness:.36,metalness:.25,envMap:envTex,envMapIntensity:.75}));asph.rotation.x=-Math.PI/2;asph.receiveShadow=true;scene.add(asph);
+[-1,1].forEach(s=>{
+  const cb=new THREE.Mesh(new THREE.BoxGeometry(78,.2,.55),new THREE.MeshStandardMaterial({color:0x363438,roughness:.7}));cb.position.set(0,.1,s*11.75);cb.receiveShadow=true;scene.add(cb);
+  const w=new THREE.Mesh(new THREE.PlaneGeometry(78,3.4),new THREE.MeshStandardMaterial({color:0x222227,roughness:.9}));w.rotation.x=-Math.PI/2;w.position.set(0,.006,s*13.7);w.receiveShadow=true;scene.add(w);
+});
+const dashMat=new THREE.MeshBasicMaterial({color:0xc6a35c,transparent:true,opacity:.45});
+for(let x=-37;x<=37;x+=3.2){const d=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.12),dashMat);d.rotation.x=-Math.PI/2;d.position.set(x,.02,0);scene.add(d)}
+
+const PITCH=3.6,RED=0xd9534f,GREEN=0x4ade80,AMBER=0xfbbf24;
+const slots={};
+function label(text,x,z,rz){
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  g.font='500 76px "Jost",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(243,239,230,.75)';g.fillText(text,128,66);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  m.rotation.set(-Math.PI/2,0,rz);m.position.set(x,.03,z);scene.add(m);
+}
+function makeSlot(id,cx,zf,zb,occ){
+  const cz=(zf+zb)/2,depth=Math.abs(zb-zf),w=3.3,t=.11,col=occ?RED:GREEN;
+  const line=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85});
+  const glow=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false});
+  const fillMat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:occ?.08:.04,depthWrite:false});
+  const add=(sw,sd,x,z,m,y)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(sw,sd),m);p.rotation.x=-Math.PI/2;p.position.set(x,y,z);scene.add(p)};
+  add(w,depth,cx,cz,fillMat,.012);
+  [[t,depth,cx-w/2,cz],[t,depth,cx+w/2,cz],[w,t,cx,zb],[w,t,cx,zf]].forEach(a=>{add(a[0],a[1],a[2],a[3],line,.03);add(a[0]+.35,a[1]+.35,a[2],a[3],glow,.02)});
+  label(id,cx,zf+(zf<0?-.95:.95),zf<0?0:Math.PI);
+  slots[id]={line,glow,fill:fillMat};
+}
+
+function sculpt(geo){
+  geo.deleteAttribute('normal');geo.deleteAttribute('uv');geo=THREE.BufferGeometryUtils.mergeVertices(geo,1e-3);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),u=Math.min(1,Math.abs(x)/2.4);p.setZ(i,p.getZ(i)*(1-.22*Math.pow(u,2.2)-.24*Math.max(0,y-.95)/.55))}
+  p.needsUpdate=true;geo.computeVertexNormals();return geo;
+}
+const bs=new THREE.Shape();bs.moveTo(-2.3,.45);bs.lineTo(-2.3,.8);bs.quadraticCurveTo(-2.3,1,-1.9,1.02);bs.lineTo(.9,1.04);bs.bezierCurveTo(1.6,1.05,2.2,.94,2.3,.7);bs.lineTo(2.3,.45);bs.lineTo(-2.3,.45);
+const bodyGeo=sculpt(new THREE.ExtrudeGeometry(bs,{depth:1.5,bevelEnabled:true,bevelThickness:.14,bevelSize:.14,bevelSegments:5,curveSegments:14}).translate(0,0,-.75));
+const cs=new THREE.Shape();cs.moveTo(-1.6,.98);cs.bezierCurveTo(-1,1.3,-.7,1.43,-.1,1.44);cs.bezierCurveTo(.5,1.44,.85,1.3,1.3,1);cs.lineTo(-1.6,.98);
+const cabGeo=sculpt(new THREE.ExtrudeGeometry(cs,{depth:1.3,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:4,curveSegments:14}).translate(0,0,-.65));
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x07080c,metalness:.9,roughness:.04,clearcoat:1,envMap:envTex,envMapIntensity:1.8});
+const tireGeo=new THREE.CylinderGeometry(.41,.41,.3,28).rotateX(Math.PI/2),rimGeo=new THREE.CylinderGeometry(.28,.28,.32,10).rotateX(Math.PI/2);
+const tireMat=new THREE.MeshStandardMaterial({color:0x0c0d10,roughness:.85}),rimMat=new THREE.MeshStandardMaterial({color:0xc9b48a,metalness:1,roughness:.2,envMap:envTex,envMapIntensity:1.2});
+const archMat=new THREE.MeshBasicMaterial({color:0x050507}),archGeo=new THREE.CircleGeometry(.5,24);
+const blobTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.65)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function glowTex(r,g,b){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba('+r+','+g+','+b+',.9)');gr.addColorStop(.35,'rgba('+r+','+g+','+b+',.25)');gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const goldGlow=glowTex(198,163,92),warmGlow=glowTex(243,212,156);
+const paints={};
+function paint(hex,isHero){const k=hex+(isHero?'h':'');return paints[k]||(paints[k]=new THREE.MeshPhysicalMaterial({color:hex,metalness:isHero?.78:.55,roughness:isHero?.18:.34,clearcoat:1,clearcoatRoughness:.04,envMap:envTex,envMapIntensity:isHero?1.5:.95}))}
+function makeCar(hex,tailHex,isHero){
+  const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);const pm=paint(hex,isHero);
+  const add=(geo,mat,p,parent)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;if(p)m.position.set(p[0],p[1],p[2]);(parent||inner).add(m);return m};
+  add(bodyGeo,pm);add(cabGeo,glassMat);
+  add(new THREE.BoxGeometry(.05,.06,1.42),new THREE.MeshBasicMaterial({color:tailHex}),[-2.42,.86,0]);
+  [-.45,.45].forEach(z=>add(new THREE.BoxGeometry(.05,.045,.42),new THREE.MeshBasicMaterial({color:0xfff4dc}),[2.4,.76,z]));
+  [-.98,.98].forEach(z=>add(new THREE.BoxGeometry(.2,.1,.16),pm,[.55,1.03,z]));
+  add(new THREE.BoxGeometry(.3,.04,1.3),pm,[-2.12,1.04,0]);
+  const wheels=[],pivots=[];
+  [[1.35,.9],[1.35,-.9],[-1.35,.9],[-1.35,-.9]].forEach((p,i)=>{
+    const a=new THREE.Mesh(archGeo,archMat);a.position.set(p[0],.42,p[1]>0?.885:-.885);if(p[1]<0)a.rotation.y=Math.PI;g.add(a);
+    const pv=new THREE.Group();pv.position.set(p[0],.41,p[1]);const tire=add(tireGeo,tireMat,null,pv);tire.add(new THREE.Mesh(rimGeo,rimMat));
+    g.add(pv);wheels.push(tire);if(i<2)pivots.push(pv);
+  });
+  const blob=new THREE.Mesh(new THREE.PlaneGeometry(5.6,2.9),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.position.y=.015;g.add(blob);
+  return {g,inner,wheels,pivots};
+}
+const parkedCols=[0x2c3038,0x1a1d24,0x8f8a82,0x451a22,0x1d2638,0x525760];
+for(let i=0;i<8;i++){
+  const cx=(i-3.5)*PITCH;
+  [['C',-2.9,-8.1,[0,4,5,7],-Math.PI/2],['A',2.9,8.1,[0,1,3,4,6],Math.PI/2]].forEach(r=>{
+    const occ=r[3].indexOf(i)>-1;makeSlot(r[0]+i,cx,r[1],r[2],occ);
+    if(occ){const c=makeCar(parkedCols[(i*2+r[0].charCodeAt(0))%parkedCols.length],0xd9534f);c.g.position.set(cx,0,(r[1]+r[2])/2);c.g.rotation.y=r[4];scene.add(c.g)}
+  });
+}
+
+function paneTex(lit,seed){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');
+  g.fillStyle=lit?'#000':'#1c202a';g.fillRect(0,0,128,256);let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let y=0;y<256;y+=16)for(let x=0;x<128;x+=16){
+    if(lit){if(r()<.22){g.fillStyle='#e8c488';g.globalAlpha=.4+r()*.4;g.fillRect(x+3,y+3,10,10);g.globalAlpha=1}}
+    else{g.fillStyle=r()<.5?'#181b22':'#222630';g.fillRect(x,y,16,16);g.strokeStyle='#0d0e12';g.lineWidth=1.5;g.strokeRect(x+.75,y+.75,15,15)}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+const baseG=paneTex(false,5),baseL=[paneTex(true,13),paneTex(true,29),paneTex(true,41)];
+const towerMats=baseL.map(l=>new THREE.MeshStandardMaterial({map:baseG,emissiveMap:l,emissive:0xffffff,emissiveIntensity:.85,metalness:.55,roughness:.3}));
+function tower(x,z,w,h,d,i){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),towerMats[i%3]);
+  m.position.set(x,h/2,z);scene.add(m);
+}
+for(let i=0;i<26;i++){const a=rnd()*Math.PI*2,r=74+rnd()*80;tower(Math.cos(a)*r,Math.sin(a)*r,8+rnd()*9,24+rnd()*54,8,i)}
+[[-26,-30,13,15],[-7,-35,11,24],[12,-31,15,13],[31,-36,12,19],[-31,31,13,12],[10,32,17,11]].forEach((b,i)=>tower(b[0],b[1],b[2],b[3],9,i));
+
+const poleMat=new THREE.MeshStandardMaterial({color:0x1b1d22,roughness:.45,metalness:.7}),lampMat=new THREE.MeshBasicMaterial({color:0xf3d8a2});
+for(let x=-30;x<=30;x+=15)[-1,1].forEach(s=>{
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,5.2,10),poleMat);p.position.set(x,2.6,s*10.3);p.castShadow=true;scene.add(p);
+  const l=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),lampMat);l.position.set(x,5.3,s*10.3);scene.add(l);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:warmGlow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.75}));sp.scale.set(3.8,3.8,1);sp.position.copy(l.position);scene.add(sp);
+});
+
+const X0=-30,Z0=-1.1,R=3.8,SX=-5.4,BZ=-5.5,XS=SX+R,TAIL=.6;
+const hero=makeCar(0x111318,0xc6a35c,true);scene.add(hero.g);
+const tg=new THREE.Sprite(new THREE.SpriteMaterial({map:goldGlow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));tg.scale.set(3.2,1.2,1);tg.position.set(-2.7,.86,0);hero.g.add(tg);
+const bbox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4.9,1.8,2.2)),new THREE.LineBasicMaterial({color:0xc6a35c,transparent:true,opacity:0}));bbox.position.y=.9;hero.g.add(bbox);
+const slotLight=new THREE.PointLight(GREEN,.9,7);slotLight.position.set(SX,1.2,BZ);scene.add(slotLight);
+
+const S={d:0,a:0,s:0,steer:0},C={d:0,c:0};
+const last=new THREE.Vector3(X0,0,Z0);let wheelAng=0,parkedOk=false;
+function pose(){
+  const phi=S.a*Math.PI/2,sl=Math.sin(S.a*Math.PI);
+  const x=X0+(XS-X0)*S.d-R*Math.sin(phi),z=Z0-R*(1-Math.cos(phi))-TAIL*S.s,th=-phi-.07*sl;
+  hero.g.position.set(x,0,z);hero.g.rotation.y=th;hero.inner.rotation.x=.025*sl;
+  const dx=x-last.x,dz=z-last.z,ds=dx*Math.cos(th)-dz*Math.sin(th);
+  wheelAng-=ds/.41;hero.wheels.forEach(w=>w.rotation.z=wheelAng);hero.pivots.forEach(p=>p.rotation.y=S.steer);
+  last.set(x,0,z);
+}
+function setSlot(id,hex){
+  const s=slots[id],c=new THREE.Color(hex);
+  [s.line,s.glow,s.fill,slotLight].forEach(m=>gsap.to(m.color,{r:c.r,g:c.g,b:c.b,duration:.6,overwrite:true}));
+}
+function onPark(on){
+  setSlot('C2',on?AMBER:GREEN);
+  gsap.to(bbox.material,{opacity:on?.85:0,duration:.4,overwrite:true});
+}
+
+const progressFill=$('#progressFill'),movementNo=$('#movementNo');
+const heroPanel=$('[data-panel="hero"]'),panels=gsap.utils.toArray('.panel:not(.panel--hero)');
+const cues=[[0.09,0.24],[0.27,0.44],[0.47,0.65],[0.68,0.88]];
+const FADE=0.045;
+
+const tl=gsap.timeline({
+  defaults:{ease:'none'},
+  scrollTrigger:{
+    trigger:'#scene',start:'top top',end:'bottom bottom',scrub:1.15,
+    pin:'#sticky',pinSpacing:true,anticipatePin:1,
+    onUpdate:self=>{
+      const p=self.progress;
+      progressFill.style.width=(p*100).toFixed(2)+'%';
+      let no=0;
+      for(let i=0;i<cues.length;i++){if(p>=cues[i][0]-FADE)no=i+1}
+      movementNo.textContent=String(no).padStart(2,'0');
+    }
+  }
+});
+
+gsap.set(heroPanel,{autoAlpha:1,xPercent:-50,yPercent:-50});
+tl.to(heroPanel,{autoAlpha:0,y:-32,duration:.05,ease:'power2.in'},.005);
+
+tl.to(S,{d:1,duration:.38,ease:'sine.inOut'},0)
+  .to(S,{steer:.55,duration:.08,ease:'sine.out'},.32)
+  .to(S,{a:1,duration:.28,ease:'sine.inOut'},.36)
+  .to(S,{steer:0,duration:.1,ease:'sine.inOut'},.54)
+  .to(S,{s:1,duration:.08,ease:'sine.out'},.62)
+  .to(C,{d:1,duration:.18,ease:'sine.inOut'},.66)
+  .to(C,{c:1,duration:.16,ease:'sine.inOut'},.82);
+
+panels.forEach((panel,i)=>{
+  const [inAt,outAt]=cues[i];
+  const fromX=panel.classList.contains('panel--right')?32:-32;
+  gsap.set(panel,{autoAlpha:0,x:fromX,yPercent:-50});
+  tl.to(panel,{autoAlpha:1,x:0,duration:FADE,ease:'power2.out'},inAt);
+  tl.to(panel,{autoAlpha:0,x:-fromX*.4,duration:FADE,ease:'power2.in'},outAt);
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const id=a.getAttribute('href');
+    if(id&&id.length>1){const t=document.querySelector(id);if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth'})}}
+  });
+});
+
+const CEN=new THREE.Vector3(SX,0,BZ);
+const DRONE_P=new THREE.Vector3(7,12.5,9),DRONE_T=new THREE.Vector3(-4,.6,-4),CCTV_P=new THREE.Vector3(-15.2,6.5,10.8),CCTV_T=new THREE.Vector3(-3,0,-4);
+const clock=new THREE.Clock(),fwd=new THREE.Vector3(),chaseP=new THREE.Vector3(),chaseT=new THREE.Vector3(),cp=new THREE.Vector3(),ct=new THREE.Vector3(),tgt=new THREE.Vector3();
+const sm=t=>t*t*(3-2*t);let fov=48,wantFov=48;
+function polar(a,b,k,out){
+  const ax=a.x-CEN.x,az=a.z-CEN.z,bx=b.x-CEN.x,bz=b.z-CEN.z,ra=Math.hypot(ax,az),rb=Math.hypot(bx,bz);
+  const t0=Math.atan2(az,ax);let d=Math.atan2(bz,bx)-t0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  const r=ra+(rb-ra)*k,th=t0+d*k;out.set(CEN.x+Math.cos(th)*r,a.y+(b.y-a.y)*k,CEN.z+Math.sin(th)*r);
+}
+function desired(){
+  const p=hero.g.position,th=hero.g.rotation.y;fwd.set(Math.cos(th),0,-Math.sin(th));
+  chaseP.copy(p).addScaledVector(fwd,-6.6);chaseP.y=1.65;chaseT.copy(p).addScaledVector(fwd,3.5);chaseT.y=.85;
+  const kd=sm(C.d),kc=sm(C.c);
+  if(kc>0){polar(DRONE_P,CCTV_P,kc,cp);ct.lerpVectors(DRONE_T,CCTV_T,kc);wantFov=42-6*kc}
+  else if(kd>0){polar(chaseP,DRONE_P,kd,cp);ct.lerpVectors(chaseT,DRONE_T,kd);wantFov=48-6*kd}
+  else{cp.copy(chaseP);ct.copy(chaseT);wantFov=48}
+}
+camera.position.set(X0-6.6,1.65,Z0);tgt.set(X0+3.5,.85,Z0);
+let sceneActive=true;
+const sceneObs=new IntersectionObserver(entries=>{sceneActive=entries[0].isIntersecting},{threshold:0.01});
+sceneObs.observe($('#scene'));
+function frame(){
+  requestAnimationFrame(frame);
+  if(!sceneActive)return;
+  const dt=Math.min(clock.getDelta(),.05);pose();
+  const isP=S.s>.96;if(isP!==parkedOk){parkedOk=isP;onPark(isP)}
+  desired();const k=1-Math.exp(-dt*7);camera.position.lerp(cp,k);tgt.lerp(ct,k);fov+=(wantFov-fov)*k;
+  camera.fov=fov*(camera.aspect<.8?1.25:1);camera.updateProjectionMatrix();camera.lookAt(tgt);renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{renderer.setSize(W(),H());camera.aspect=W()/H();camera.updateProjectionMatrix()});
+frame();
+})();
+</script>
+</body>
+</html>

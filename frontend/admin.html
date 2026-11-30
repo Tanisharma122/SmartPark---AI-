@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Guard &amp; Admin Console — Dholakpur Institute</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#07090f;--panel:#0e1320;--gold:#c6a35c;--gold-soft:#e6c989;
+  --em:#2ee59d;--rd:#ff4d6d;--am:#fbbf24;--gr:#64748b;--ink:#f2efe8;--dim:rgba(242,239,232,.66);
+  --line:rgba(198,163,92,.26);--line-soft:rgba(255,255,255,.09);
+}
+[hidden]{display:none !important}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Jost',system-ui,sans-serif;min-height:100vh}
+.serif{font-family:'Cormorant Garamond',serif}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Lock Screen */
+.lock-screen{
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(600px 300px at 50% 20%,rgba(198,163,92,.12),transparent 70%),var(--bg);
+}
+.demo-popup{
+  position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:120;
+  display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px;
+  background:rgba(14,19,32,.95);border:1px solid var(--gold);
+  box-shadow:0 16px 36px -10px rgba(0,0,0,.85);font-size:12.5px;color:var(--ink);
+  max-width:calc(100vw - 32px);
+}
+.demo-popup code{
+  padding:2px 8px;border-radius:5px;background:rgba(198,163,92,.18);
+  color:var(--gold-soft);font-family:'JetBrains Mono',monospace;font-weight:600;
+}
+.demo-popup button{
+  border:0;background:transparent;color:var(--dim);font-size:15px;cursor:pointer;line-height:1;
+}
+.demo-popup button:hover{color:var(--ink)}
+.lock-card{
+  width:min(400px,100%);padding:34px 28px;border-radius:16px;text-align:center;
+  background:var(--panel);border:1px solid var(--line);box-shadow:0 30px 60px -20px #000;
+}
+.crest{
+  width:54px;height:54px;margin:0 auto 14px;border-radius:50%;border:1px solid var(--line);
+  display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--gold-soft);
+}
+.lock-card h1{font-size:28px;font-weight:600;margin-bottom:6px}
+.lock-card p{font-size:13px;color:var(--dim);margin-bottom:20px}
+.lock-card input{
+  width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--line-soft);
+  background:var(--bg);color:var(--ink);font-size:14px;text-align:center;outline:none;margin-bottom:12px;
+}
+.lock-card input:focus{border-color:var(--gold)}
+.btn-gold{
+  width:100%;padding:12px;border-radius:8px;border:0;background:var(--gold);color:#07090f;
+  font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
+}
+.btn-gold:hover{background:var(--gold-soft)}
+.err{color:var(--rd);font-size:12px;margin-top:10px;min-height:18px}
+.back-home{display:inline-block;margin-top:14px;font-size:12px;color:var(--dim);text-decoration:none}
+.back-home:hover{color:var(--gold-soft)}
+
+/* Dashboard */
+.dash{max-width:1320px;margin:0 auto;padding:20px 24px 48px}
+.topbar{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+  padding-bottom:16px;border-bottom:1px solid var(--line-soft);margin-bottom:18px;
+}
+.top-left h1{font-size:28px;font-weight:600;color:var(--gold-soft)}
+.top-left span{font-size:11.5px;color:var(--dim)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pill-btn{
+  padding:8px 15px;border-radius:8px;border:1px solid var(--line);background:transparent;
+  color:var(--ink);font-size:12px;text-decoration:none;cursor:pointer;transition:background .2s;
+}
+.pill-btn:hover{background:rgba(198,163,92,.14)}
+.pill-btn.active{background:var(--gold);color:#07090f;font-weight:600}
+
+/* Active Top KPI Bar */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.kpi{padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line-soft);transition:border-color .3s}
+.kpi.live-glow{border-color:rgba(46,229,157,.38)}
+.kpi b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+
+/* Large CAM-04 Stage */
+.card{padding:20px;border-radius:14px;background:var(--panel);border:1px solid var(--line-soft);margin-bottom:20px}
+.stage-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.stage-head h2{font-size:23px;color:var(--gold-soft)}
+.stage-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live-badge{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  font-size:11px;border:1px solid rgba(46,229,157,.35);background:rgba(46,229,157,.1);color:var(--em);
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--em);animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+.vid-wrap{
+  position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line-soft);
+  background:#000;width:100%;
+}
+.vid-wrap video,.vid-wrap img{display:block;width:100%;max-height:72vh;aspect-ratio:16/9;object-fit:contain;background:#000}
+.vid-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.vtab{
+  padding:9px 16px;border-radius:8px;border:1px solid var(--line-soft);background:var(--bg);
+  color:var(--dim);font-size:12.5px;font-weight:500;cursor:pointer;transition:.2s;
+}
+.vtab.on{border-color:var(--gold);color:var(--gold-soft);background:rgba(198,163,92,.14)}
+
+/* Bottom Slot Numbers Grid */
+.bay-grid{display:grid;grid-template-columns:repeat(11,1fr);gap:8px}
+.bay{
+  padding:10px 4px;border-radius:8px;text-align:center;cursor:pointer;user-select:none;
+  border:1px solid rgba(46,229,157,.35);background:rgba(46,229,157,.1);font-size:11px;transition:.15s;
+}
+.bay:hover{transform:translateY(-2px)}
+.bay.occupied{border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.14)}
+.bay.blocked{border-color:rgba(100,116,139,.45);background:rgba(100,116,139,.2);opacity:.78}
+.bay strong{display:block;font-size:12.5px}
+.bay span{font-size:9.5px;color:var(--em)}
+.bay.occupied span{color:var(--rd)}
+.bay.blocked span{color:var(--gr)}
+
+/* Collapsible 2D Map */
+.map-split{display:grid;grid-template-columns:1fr 290px;gap:18px;margin-top:16px}
+.map-svg-box{background:#060911;border-radius:10px;border:1px solid var(--line-soft);overflow:hidden}
+.map-svg-box svg{display:block;width:100%;height:auto}
+.map-side{background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;padding:16px}
+.map-side select,.map-side button{
+  width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);font-size:12.5px;margin-top:8px;cursor:pointer;
+}
+.map-side button{background:var(--gold);color:#07090f;font-weight:700}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.lane-flow{stroke-dasharray:6 6;animation:flow 1.3s linear infinite}
+
+@media(max-width:1024px){.bay-grid{grid-template-columns:repeat(6,1fr)}.map-split{grid-template-columns:1fr}}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.bay-grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+
+  <!-- Password Gate -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="demo-popup" id="demoPopup">
+      <span>Access Passcode: <code id="demoPassCode">tanisharma</code> to test the Guard &amp; Admin Console.</span>
+      <button type="button" onclick="document.getElementById('demoPopup').hidden=true" aria-label="Dismiss">×</button>
+    </div>
+    <div class="lock-card">
+      <div class="crest" id="lockCrest">DI</div>
+      <h1 class="serif">Security &amp; Admin Gate</h1>
+      <p id="lockSub">Restricted to Dholakpur Institute Guards &amp; Authorized Staff.</p>
+      <form id="loginForm">
+        <input type="password" id="pwd" placeholder="Enter guard / admin password" autocomplete="off" required />
+        <button type="submit" class="btn-gold">Unlock Console</button>
+      </form>
+      <div class="err" id="errMsg"></div>
+      <a class="back-home" href="index.html">← Back to Platform Home</a>
+    </div>
+  </div>
+
+  <!-- Guard / Admin Dashboard -->
+  <div class="dash" id="dash" hidden>
+    <div class="topbar">
+      <div class="top-left">
+        <h1 class="serif" id="dashTitle">CAM-04 Guard &amp; Admin Console</h1>
+        <span class="mono" id="syncTime">Ready</span>
+      </div>
+      <div class="top-actions">
+        <a class="pill-btn" href="index.html">← All Lots</a>
+        <a class="pill-btn" href="overview.html" id="admOvLink">3D Overview</a>
+        <a class="pill-btn" href="book.html" id="admBookLink">3D User Map</a>
+        <button class="pill-btn" id="btnLock" style="color:var(--rd);border-color:rgba(255,77,109,.4)">Lock Console</button>
+      </div>
+    </div>
+
+    <!-- Live Active KPI Bar -->
+    <div class="kpis">
+      <div class="kpi" id="kpiCardTotal"><b id="kTotal">44</b><span>Total Bays</span></div>
+      <div class="kpi" id="kpiCardOcc"><b id="kOcc" style="color:var(--rd)">0</b><span>Occupied</span></div>
+      <div class="kpi" id="kpiCardFree"><b id="kFree" style="color:var(--em)">0</b><span>Free</span></div>
+      <div class="kpi" id="kpiCardBikes"><b id="kBikes" style="color:var(--gold-soft)">0</b><span>Bikes Detected</span></div>
+      <div class="kpi"><b id="kBlk" style="color:var(--gr)">0</b><span>Guard Blocked</span></div>
+    </div>
+
+    <!-- Large CAM-04 Surveillance Box -->
+    <div class="card">
+      <div class="stage-head">
+        <div>
+          <h2 class="serif">CAM-04 Live Surveillance &amp; Detection</h2>
+        </div>
+        <div class="stage-controls">
+          <span class="live-badge mono" id="liveBadge" hidden><span class="live-dot"></span><span id="liveFrameTxt">YOLO LIVE SYNC · FRAME 0</span></span>
+          <button class="pill-btn" id="btnFullscreen">⛶ Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="vid-wrap" id="vidStage">
+        <video id="vidPlayer" src="../clients/dholakpur-institute/video-2.mp4" autoplay muted loop playsinline controls></video>
+        <img id="imgPreview" src="../clients/dholakpur-institute/test_detection_frame45.jpg" alt="Detection snapshot" hidden />
+      </div>
+
+      <div id="liveCamBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px" hidden>
+        <input id="camStreamInput" type="text" placeholder="Live Cam Stream URL / API Endpoint" style="flex:1;min-width:240px;padding:8px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px" />
+        <button type="button" class="pill-btn active" id="btnApplyCam">Connect Live Feed</button>
+      </div>
+
+      <div class="vid-tabs">
+        <button class="vtab on" data-mode="cctv" id="tabCctv">1. Live CCTV Feed</button>
+        <button class="vtab" data-mode="yolo">2. YOLOv11 Detection (Live Boxes &amp; Counts)</button>
+        <button class="vtab" data-mode="snap">3. Night-Vision / Reference Snapshot</button>
+      </div>
+      <div id="lotGalleryWrap" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)" hidden>
+        <div class="mono" style="font-size:11px;color:var(--dim);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em">Registered Lot Reference Images</div>
+        <div id="lotGallery" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+
+    <!-- Bottom All Slots Grid + Open 2D Map Button -->
+    <div class="card">
+      <div class="stage-head">
+        <div>
+          <h2 class="serif" id="slotsHeading">All Parking Slots (S1–S44)</h2>
+          <p class="mono" style="font-size:11.5px;color:var(--dim)">Live counts update automatically during YOLOv11 playback · Click any bay to override/block</p>
+        </div>
+        <button class="pill-btn" id="btnToggleMap">Open 2D Lot Map</button>
+      </div>
+
+      <div class="bay-grid" id="bayGrid"></div>
+
+      <!-- Collapsible 2D Top-Down Map (Hidden until Guard clicks Open 2D Lot Map) -->
+      <div id="mapDrawer" hidden>
+        <div class="map-split">
+          <div class="map-svg-box">
+            <svg id="map2dSvg" viewBox="0 0 1092 888"></svg>
+          </div>
+          <div class="map-side">
+            <h3 class="serif" style="font-size:20px;color:var(--gold-soft);margin-bottom:6px">2D Guard Lot Map</h3>
+            <p style="font-size:12px;color:var(--dim);margin-bottom:10px">Top-down rectified view. Click any bay on the map to cycle state.</p>
+            <div id="mapStats" class="mono" style="font-size:12px;line-height:1.8"></div>
+            <label style="display:block;font-size:11px;color:var(--dim);margin-top:12px">Nearest Free Bay To</label>
+            <select id="destSel">
+              <option value="WALK_CENTRAL">Central Walkway</option>
+              <option value="BLDG_MAIN">University Building</option>
+            </select>
+            <button id="btnNearest">Find Nearest Free Bay</button>
+            <p id="nearestOut" class="mono" style="font-size:11.5px;margin-top:10px;color:var(--em)"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="../clients/dholakpur-institute/data_bundle.js"></script>
+<script src="platform_store.js"></script>
+<script>
+const activeFacility = window.SmartParkStore ? window.SmartParkStore.getActiveFacility() : {
+  id: "dholakpur-institute", name: "Dholakpur Institute of Engineering", shortName: "Dholakpur Institute",
+  crest: "DI", cameraId: "CAM-04", passcode: "tanisharma",
+  cctvUrl: "../backend/cam04_dholakpur/video-2.mp4",
+  yoloUrl: "../backend/cam04_dholakpur/test_detection_output.mp4",
+  snapshotUrl: "../backend/cam04_dholakpur/test_detection_frame45.jpg",
+  images: []
+};
+const PASS = activeFacility.passcode || "tanisharma";
+const AUTH_KEY = "die_guard_auth_" + activeFacility.id;
+
+(function applyFacilityBranding() {
+  const q = "?facility=" + encodeURIComponent(activeFacility.id);
+  document.title = `Guard & Admin Console — ${activeFacility.name}`;
+  document.getElementById("demoPassCode").textContent = PASS;
+  document.getElementById("lockCrest").textContent = activeFacility.crest || "SP";
+  document.getElementById("lockSub").textContent = `Restricted to ${activeFacility.shortName || activeFacility.name} Guards & Authorized Staff.`;
+  document.getElementById("dashTitle").textContent = `${activeFacility.cameraId || "CAM-01"} · ${activeFacility.shortName || activeFacility.name}`;
+  document.getElementById("admOvLink").href = "overview.html" + q;
+  document.getElementById("admBookLink").href = activeFacility.map3dUrl || ("book.html" + q);
+
+  const isLiveImg = activeFacility.cctvType === "live_image_stream";
+  const vidEl = document.getElementById("vidPlayer");
+  const imgEl = document.getElementById("imgPreview");
+  const liveCamBar = document.getElementById("liveCamBar");
+  const camInput = document.getElementById("camStreamInput");
+
+  if (isLiveImg) {
+    liveCamBar.hidden = false;
+    camInput.value = activeFacility.cctvUrl || "";
+    vidEl.hidden = true;
+    imgEl.hidden = false;
+    imgEl.src = activeFacility.cctvUrl + "&COUNTER=" + Date.now();
+    imgEl.onerror = () => { imgEl.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
+    document.getElementById("liveBadge").hidden = false;
+    document.getElementById("liveFrameTxt").textContent = `${activeFacility.cameraId} · LIVE NIGHT-VISION STREAM`;
+  } else {
+    vidEl.src = activeFacility.cctvUrl || "../clients/dholakpur-institute/video-2.mp4";
+    imgEl.src = activeFacility.snapshotUrl || "../clients/dholakpur-institute/test_detection_frame45.jpg";
+  }
+
+  if (Array.isArray(activeFacility.images) && activeFacility.images.length) {
+    const wrap = document.getElementById("lotGalleryWrap");
+    const gal = document.getElementById("lotGallery");
+    wrap.hidden = false;
+    gal.innerHTML = activeFacility.images.map(im => `
+      <a href="${im.url}" target="_blank" style="display:block;width:150px;border-radius:8px;overflow:hidden;border:1px solid var(--line-soft);background:#000;text-decoration:none">
+        <img src="${im.url}" alt="${im.label}" style="width:100%;height:88px;object-fit:cover;display:block" />
+        <div class="mono" style="padding:5px 7px;font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${im.label || "Lot View"}</div>
+      </a>
+    `).join("");
+  }
+})();
+
+const lockScreen = document.getElementById("lockScreen");
+const dash = document.getElementById("dash");
+const pwd = document.getElementById("pwd");
+const errMsg = document.getElementById("errMsg");
+
+function unlock() {
+  lockScreen.hidden = true;
+  dash.hidden = false;
+  initDashboard();
+}
+if (sessionStorage.getItem(AUTH_KEY) === "1") unlock();
+
+document.getElementById("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (pwd.value === PASS) {
+    sessionStorage.setItem(AUTH_KEY, "1");
+    errMsg.textContent = "";
+    unlock();
+  } else {
+    errMsg.textContent = "Incorrect password. Access denied.";
+    pwd.value = "";
+    pwd.focus();
+  }
+});
+document.getElementById("btnLock").addEventListener("click", () => {
+  sessionStorage.removeItem(AUTH_KEY);
+  dash.hidden = true;
+  lockScreen.hidden = false;
+  pwd.value = "";
+});
+
+const vidPlayer = document.getElementById("vidPlayer");
+const imgPreview = document.getElementById("imgPreview");
+const liveBadge = document.getElementById("liveBadge");
+const liveFrameTxt = document.getElementById("liveFrameTxt");
+
+let mode = "cctv";
+let telemetry = null;
+let bays = [];
+let bikes = 0;
+let blockedSet = new Set();
+
+async function initDashboard() {
+  const baseDir = activeFacility.dataDir || "../clients/dholakpur-institute";
+  try {
+    const [sRes, tRes, slRes, grRes] = await Promise.all([
+      fetch(`${baseDir}/live_status.json?t=` + Date.now()),
+      fetch(`${baseDir}/frame_telemetry.json?t=` + Date.now()),
+      fetch(`${baseDir}/slots.json?t=` + Date.now()),
+      fetch(`${baseDir}/graph.json?t=` + Date.now())
+    ]);
+    if (sRes.ok) {
+      const st = await sRes.json();
+      bays = st.bays || [];
+      bikes = st.bikes || 0;
+      document.getElementById("syncTime").textContent = "Synced · " + (st.timestamp || "live");
+    }
+    if (tRes.ok) telemetry = await tRes.json();
+    if (slRes.ok) {
+      const slJson = await slRes.json();
+      mapSlots = (slJson.slots || []).filter(s => s.type !== "2W");
+    }
+    if (grRes.ok) mapGraph = await grRes.json();
+  } catch {
+    document.getElementById("syncTime").textContent = "Local preview mode";
+  }
+  if (!bays.length) {
+    bays = Array.from({ length: 44 }, (_, i) => ({ id: "S" + (i + 1), state: i % 3 === 0 ? "occupied" : "free" }));
+  }
+  renderGrid();
+}
+
+function refreshLiveCamImg() {
+  if (activeFacility.cctvType !== "live_image_stream") return;
+  if (mode === "cctv") {
+    const base = (document.getElementById("camStreamInput").value || activeFacility.cctvUrl || "").trim();
+    if (!base) return;
+    const sep = base.includes("?") ? "&" : "?";
+    imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
+    imgPreview.src = base + sep + "COUNTER=" + Date.now();
+  } else if (mode === "yolo") {
+    imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
+    imgPreview.src = "http://localhost:8091/live_yolo.jpg?t=" + Date.now();
+    fetch("http://localhost:8091/live_status.json?t=" + Date.now())
+      .then(r => r.ok ? r.json() : null)
+      .then(st => {
+        if (!st || !st.bays) return;
+        bays = st.bays;
+        bikes = st.bikes || 0;
+        document.getElementById("syncTime").textContent = "YOLO Live · " + (st.timestamp || "now");
+        liveFrameTxt.textContent = `${activeFacility.cameraId} · LIVE YOLO (${st.occupied}/${st.total} OCCUPIED)`;
+        renderGrid();
+      })
+      .catch(() => {});
+  }
+}
+setInterval(refreshLiveCamImg, 2500);
+
+document.getElementById("btnApplyCam").addEventListener("click", () => {
+  const val = document.getElementById("camStreamInput").value.trim();
+  if (val) {
+    activeFacility.cctvUrl = val;
+    activeFacility.cctvType = /\.(mp4|webm|ogg)(\?.*)?$/i.test(val) ? "video" : "live_image_stream";
+    document.querySelector('.vtab[data-mode="cctv"]').click();
+  }
+});
+
+document.querySelectorAll(".vtab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".vtab").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    mode = btn.dataset.mode;
+
+    if (mode === "cctv") {
+      if (activeFacility.cctvType === "live_image_stream") {
+        vidPlayer.pause();
+        vidPlayer.hidden = true;
+        imgPreview.hidden = false;
+        liveBadge.hidden = false;
+        liveFrameTxt.textContent = `${activeFacility.cameraId} · LIVE NIGHT-VISION STREAM`;
+        refreshLiveCamImg();
+      } else {
+        imgPreview.hidden = true;
+        vidPlayer.hidden = false;
+        liveBadge.hidden = true;
+        vidPlayer.src = activeFacility.cctvUrl || "../clients/dholakpur-institute/video-2.mp4";
+        vidPlayer.play().catch(() => {});
+      }
+      ["kpiCardOcc","kpiCardFree","kpiCardBikes"].forEach(id => document.getElementById(id).classList.remove("live-glow"));
+    } else if (mode === "yolo") {
+      if (activeFacility.cctvType === "live_image_stream") {
+        vidPlayer.pause();
+        vidPlayer.hidden = true;
+        imgPreview.hidden = false;
+        liveBadge.hidden = false;
+        liveFrameTxt.textContent = `${activeFacility.cameraId} · LIVE YOLOv11 DETECTION`;
+        refreshLiveCamImg();
+      } else {
+        imgPreview.hidden = true;
+        vidPlayer.hidden = false;
+        liveBadge.hidden = false;
+        vidPlayer.src = activeFacility.yoloUrl || "../clients/dholakpur-institute/test_detection_output.mp4";
+        vidPlayer.play().catch(() => {});
+      }
+      ["kpiCardOcc","kpiCardFree","kpiCardBikes"].forEach(id => document.getElementById(id).classList.add("live-glow"));
+    } else {
+      vidPlayer.pause();
+      vidPlayer.hidden = true;
+      liveBadge.hidden = true;
+      imgPreview.hidden = false;
+      imgPreview.src = activeFacility.snapshotUrl || "../clients/dholakpur-institute/test_detection_frame45.jpg";
+    }
+  });
+});
+
+// Live-sync KPI bar + S1-S44 grid while YOLOv11 Detection video plays
+vidPlayer.addEventListener("timeupdate", () => {
+  if (mode !== "yolo" || !telemetry || !telemetry.frames.length) return;
+  const fps = telemetry.fps || 24;
+  const idx = Math.min(telemetry.frames.length - 1, Math.floor(vidPlayer.currentTime * fps));
+  const fr = telemetry.frames[idx];
+  if (!fr) return;
+  bays = fr.bays.map(b => ({ id: b.id, state: blockedSet.has(b.id) ? "blocked" : b.state }));
+  bikes = fr.bikes;
+  liveFrameTxt.textContent = `YOLO LIVE SYNC · FRAME ${idx} / ${telemetry.frames.length - 1}`;
+  renderGrid();
+});
+
+document.getElementById("btnFullscreen").addEventListener("click", () => {
+  const el = document.getElementById("vidStage");
+  if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+});
+
+function renderGrid() {
+  const grid = document.getElementById("bayGrid");
+  grid.innerHTML = "";
+  let occ = 0, free = 0, blk = 0;
+  bays.forEach((b, idx) => {
+    const st = blockedSet.has(b.id) ? "blocked" : b.state;
+    if (st === "occupied") occ++;
+    else if (st === "blocked") blk++;
+    else free++;
+    const el = document.createElement("div");
+    el.className = "bay " + st;
+    el.innerHTML = `<strong class="mono">${b.id}</strong><span class="mono">${st.toUpperCase()}</span>`;
+    el.addEventListener("click", () => {
+      if (blockedSet.has(b.id)) blockedSet.delete(b.id);
+      else blockedSet.add(b.id);
+      renderGrid();
+    });
+    grid.appendChild(el);
+  });
+  document.getElementById("kTotal").textContent = bays.length;
+  const sh = document.getElementById("slotsHeading");
+  if (sh && bays.length) sh.textContent = `All Parking Slots (S1–S${bays.length})`;
+  document.getElementById("kOcc").textContent = occ;
+  document.getElementById("kFree").textContent = free;
+  document.getElementById("kBikes").textContent = bikes;
+  document.getElementById("kBlk").textContent = blk;
+  if (mapSlots.length && bays.length) {
+    const byId = Object.fromEntries(bays.map(b => [b.id, blockedSet.has(b.id) ? "blocked" : b.state]));
+    mapSlots.forEach(s => { if (byId[s.id]) s.state = byId[s.id]; });
+    if (!mapDrawer.hidden) draw2DMap();
+  }
+}
+
+/* Collapsible 2D Map */
+const mapDrawer = document.getElementById("mapDrawer");
+const btnToggleMap = document.getElementById("btnToggleMap");
+let mapSlots = window.__EXPLORER_DATA__ ? structuredClone(window.__EXPLORER_DATA__.slots.slots.filter(s => s.type !== "2W")) : [];
+let mapGraph = window.__EXPLORER_DATA__ ? window.__EXPLORER_DATA__.graph : null;
+let highlight2D = null;
+
+btnToggleMap.addEventListener("click", () => {
+  const willOpen = mapDrawer.hidden;
+  mapDrawer.hidden = !willOpen;
+  btnToggleMap.textContent = willOpen ? "Close 2D Lot Map" : "Open 2D Lot Map";
+  btnToggleMap.classList.toggle("active", willOpen);
+  if (willOpen) draw2DMap();
+});
+
+function draw2DMap() {
+  if (!mapSlots.length) return;
+  const svg = document.getElementById("map2dSvg");
+  const SCALE = 24, PAD = 48, LOT_W = 41.5, LOT_H = 33.0;
+  const sx = x => PAD + x * SCALE, sy = y => PAD + (LOT_H - y) * SCALE;
+  const COLORS = {
+    free: { s: "#10b981", f: "rgba(16,185,129,0.2)" },
+    occupied: { s: "#ef4444", f: "rgba(239,68,68,0.24)" },
+    held: { s: "#f59e0b", f: "rgba(245,158,11,0.24)" },
+    blocked: { s: "#64748b", f: "rgba(100,116,139,0.22)" }
+  };
+  let h = `<rect width="100%" height="100%" fill="#060911"/>`;
+  h += `<rect x="${sx(0)}" y="${sy(26)}" width="${LOT_W*SCALE}" height="${5.5*SCALE}" fill="#11192b" rx="4"/>`;
+  h += `<rect x="${sx(0)}" y="${sy(10.5)}" width="${LOT_W*SCALE}" height="${5.5*SCALE}" fill="#11192b" rx="4"/>`;
+  h += `<rect x="${sx(0)}" y="${sy(26)}" width="${5.5*SCALE}" height="${21*SCALE}" fill="#11192b" rx="4"/>`;
+  h += `<rect x="${sx(35.5)}" y="${sy(26)}" width="${6*SCALE}" height="${21*SCALE}" fill="#11192b" rx="4"/>`;
+  [[38.5,7.75,38.5,23.25],[38.5,23.25,2.75,23.25],[2.75,23.25,2.75,7.75],[38.5,7.75,2.75,7.75]].forEach(([x1,y1,x2,y2]) => {
+    h += `<line x1="${sx(x1)}" y1="${sy(y1)}" x2="${sx(x2)}" y2="${sy(y2)}" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="2" class="lane-flow"/>`;
+  });
+
+  let cFree = 0, cOcc = 0;
+  mapSlots.forEach((s, idx) => {
+    if (s.state === "occupied") cOcc++; else if (s.state === "free") cFree++;
+    const xs = s.polygon_m.map(p => p[0]), ys = s.polygon_m.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const c = COLORS[s.state] || COLORS.free;
+    const sw = s.id === highlight2D ? 3 : 1.4;
+    h += `<rect class="m2d" data-i="${idx}" x="${sx(x0)+2}" y="${sy(y1)+2}" width="${(x1-x0)*SCALE-4}" height="${(y1-y0)*SCALE-4}" rx="5" fill="${c.f}" stroke="${c.s}" stroke-width="${sw}" style="cursor:pointer"/>`;
+    h += `<text x="${sx(s.centroid_m[0])}" y="${sy(s.centroid_m[1])+4}" fill="#e2e8f0" font-family="monospace" font-size="10.5" text-anchor="middle" pointer-events="none">${s.id}</text>`;
+  });
+  svg.innerHTML = h;
+  document.getElementById("mapStats").innerHTML = `Total 4W Bays: ${mapSlots.length}<br>Free: ${cFree} · Occupied: ${cOcc}`;
+  svg.querySelectorAll(".m2d").forEach(el => {
+    el.addEventListener("click", () => {
+      const s = mapSlots[Number(el.dataset.i)];
+      const ord = ["free", "occupied", "held", "blocked"];
+      s.state = ord[(ord.indexOf(s.state) + 1) % ord.length];
+      draw2DMap();
+    });
+  });
+}
+
+document.getElementById("btnNearest").addEventListener("click", () => {
+  if (!mapGraph) return;
+  const dest = document.getElementById("destSel").value;
+  let best = null, bestD = Infinity;
+  for (const s of mapSlots) {
+    if (s.state !== "free") continue;
+    const d = mapGraph.walk_distance_m[s.id]?.[dest] ?? Infinity;
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  highlight2D = best ? best.id : null;
+  document.getElementById("nearestOut").textContent = best ? `Nearest Free Bay: ${best.id} (${bestD.toFixed(1)} m walk)` : "No free bays.";
+  draw2DMap();
+});
+</script>
+</body>
+</html>
