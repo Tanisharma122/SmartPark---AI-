@@ -42,6 +42,7 @@ BAYS_NORM = [
 ]
 
 state_lock = threading.Lock()
+latest_raw_jpeg = b""
 latest_jpeg = b""
 latest_status = {
     "camera_id": "PM-CAM-01",
@@ -74,10 +75,11 @@ def fetch_frame() -> tuple[np.ndarray, bool]:
 
 def run_detection_once() -> None:
     """Run YOLOv11 inference on the latest frame and update shared state."""
-    global latest_jpeg, latest_status
+    global latest_raw_jpeg, latest_jpeg, latest_status
     frame, is_live = fetch_frame()
     if frame is None:
         return
+    ok_raw, buf_raw = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
 
     fh, fw = frame.shape[:2]
     BAYS = []
@@ -185,6 +187,8 @@ def run_detection_once() -> None:
     }
 
     with state_lock:
+        if ok_raw:
+            latest_raw_jpeg = buf_raw.tobytes()
         if ok:
             latest_jpeg = buf.tobytes()
         latest_status = status_obj
@@ -208,7 +212,17 @@ class LiveHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
 
     def do_GET(self) -> None:
-        if self.path.startswith("/live_yolo.jpg"):
+        if self.path.startswith("/live_raw.jpg"):
+            with state_lock:
+                data = latest_raw_jpeg
+            self.send_response(200 if data else 503)
+            self._cors()
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if data:
+                self.wfile.write(data)
+        elif self.path.startswith("/live_yolo.jpg"):
             with state_lock:
                 data = latest_jpeg
             self.send_response(200 if data else 503)

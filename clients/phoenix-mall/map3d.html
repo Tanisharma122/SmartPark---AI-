@@ -508,10 +508,15 @@ $('#btnExtend').onclick=()=>{holdSec+=600;renderTimer();toast('Hold extended +10
 $('#btnCancel').onclick=()=>{clearInterval(holdInt);if(activePass)setState(activePass.bay,'free');activePass=null;$('#passSec').hidden=true;$('#bookSec').hidden=false;clearRoute();toast('Booking cancelled')};
 
 /* ---------- live YOLOv11 sync ---------- */
+const YOLO_API=(function(){
+  const p=new URLSearchParams(location.search).get('yolo_api');
+  if(p){const c=p.replace(/\/+$/,'');localStorage.setItem('smartpark_yolo_api_v1',c);return c}
+  return localStorage.getItem('smartpark_yolo_api_v1')||'http://localhost:8091';
+})();
 async function syncLiveYolo(){
   let data=null;
   try{
-    const r=await fetch('http://localhost:8091/live_status.json?t='+Date.now());
+    const r=await fetch(YOLO_API+'/live_status.json?t='+Date.now());
     if(r.ok) data=await r.json();
   }catch{}
   if(!data){

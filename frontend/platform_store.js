@@ -220,6 +220,17 @@
     }
   }
 
+  function getYoloApiBase() {
+    const params = new URLSearchParams(window.location.search);
+    const qApi = params.get("yolo_api");
+    if (qApi) {
+      const clean = qApi.replace(/\/+$/, "");
+      localStorage.setItem("smartpark_yolo_api_v1", clean);
+      return clean;
+    }
+    return localStorage.getItem("smartpark_yolo_api_v1") || "http://localhost:8091";
+  }
+
   global.SmartParkStore = {
     CATEGORY_META,
     loadFacilities,
@@ -227,6 +238,7 @@
     getActiveFacility,
     setActiveFacilityId,
     addFacility,
-    deleteFacility
+    deleteFacility,
+    getYoloApiBase
   };
 })(window);

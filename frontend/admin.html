@@ -383,18 +383,26 @@ async function initDashboard() {
   renderGrid();
 }
 
+const YOLO_API = window.SmartParkStore ? window.SmartParkStore.getYoloApiBase() : "http://localhost:8091";
+
 function refreshLiveCamImg() {
   if (activeFacility.cctvType !== "live_image_stream") return;
   if (mode === "cctv") {
     const base = (document.getElementById("camStreamInput").value || activeFacility.cctvUrl || "").trim();
     if (!base) return;
-    const sep = base.includes("?") ? "&" : "?";
-    imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
-    imgPreview.src = base + sep + "COUNTER=" + Date.now();
+    const isHttps = location.protocol === "https:";
+    if (isHttps && base.startsWith("http://")) {
+      imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
+      imgPreview.src = YOLO_API + "/live_raw.jpg?t=" + Date.now();
+    } else {
+      const sep = base.includes("?") ? "&" : "?";
+      imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
+      imgPreview.src = base + sep + "COUNTER=" + Date.now();
+    }
   } else if (mode === "yolo") {
     imgPreview.onerror = () => { imgPreview.src = activeFacility.snapshotUrl || "../clients/phoenix-mall/night_vision_cam.jpg"; };
-    imgPreview.src = "http://localhost:8091/live_yolo.jpg?t=" + Date.now();
-    fetch("http://localhost:8091/live_status.json?t=" + Date.now())
+    imgPreview.src = YOLO_API + "/live_yolo.jpg?t=" + Date.now();
+    fetch(YOLO_API + "/live_status.json?t=" + Date.now())
       .then(r => r.ok ? r.json() : null)
       .then(st => {
         if (!st || !st.bays) return;
