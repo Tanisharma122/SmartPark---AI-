@@ -14,7 +14,10 @@ Built for **AWS ShipIt Ã— Techfest, IIT Bombay (Campus to Cloud Hackathon, 2026â
 ## Platform Showcase
 
 ### 1. 3D Digital-Twin Arrival & Platform Landing (`frontend/index.html`)
-![SmartPark AI 3D Intro](docs/01_landing.png)
+| SmartPark AI Hero & 3D Arrival | Scroll-Choreographed 3D Parking & Guard Sync |
+| :---: | :---: |
+| ![SmartPark AI Hero](docs/smartpark_hero.jpg) | ![SmartPark AI Scroll 04](docs/smartpark_scroll_04.jpg) |
+
 *Scroll-choreographed Three.js + GSAP 3D arrival showcase introducing **SmartPark AI** ("The AI-Powered Parking Intelligence Platform"), followed by deployed client showcases, a white-glove CCTV deployment request form, and our spatial vision architecture.*
 
 ---
